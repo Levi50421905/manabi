@@ -6,7 +6,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/). Catatan
 pembaruan lintas project tidak tinggal di sini — itu ada di situs pribadi.
 
-## [Belum dirilis]
+## [3.0.0] — 2026-12-14
 
 Rombak total desain ke arah **「ノート」Buku Catatan**, menggantikan Arah 3 "Nakama".
 
@@ -30,9 +30,23 @@ Rombak total desain ke arah **「ノート」Buku Catatan**, menggantikan Arah 3
 - **Beranda baru**: halaman buku bergaris, contoh kartu kanji 学, dan daftar isi N5.
 - Transisi halaman disederhanakan menjadi satu fade singkat.
 
+### Ditambahkan
+
+- **Nilai gaya koreksi guru** (`components/score-mark.tsx`): angka nilai ditulis merah, dengan
+  花丸 hanamaru untuk nilai ≥80% dan lingkaran untuk ≥60%. Dipakai di semua layar hasil latihan.
+- **Ulasan Konteks di "Hari ini"**: kartu konteks yang jatuh tempo ikut dihitung di tugas ulasan.
+- Kisi kana dan kanji memakai kotak genkō; level yang belum tersedia ditandai "segera".
+
+### Diperbaiki
+
+- Kontras teks redup di tema terang dinaikkan menjadi ±4,9:1.
+- Font dimuat lewat `next/font` (di-host sendiri), tidak lagi lewat `@import` ke Google.
+
 ### Dihapus
 
 - Maskot (`components/mascot.tsx`), latar gradasi, dan efek kilau tak berujung.
+- Komponen tak terpakai (`site-menu`, `today-card`, `scroll-reveal`) dan animasi CSS yang tidak
+  dipakai lagi.
 
 ## [2.8.0] — 2026-11-13
 
