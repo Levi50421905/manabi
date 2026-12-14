@@ -1,579 +1,320 @@
 "use client";
 
 import Link from "next/link";
-import {
-  LEVEL_META,
-  LEVEL_ORDER,
-  availableLevels,
-  contentCountByLevel,
-  grammarByLevel,
-  kana,
-  kanjiByLevel,
-  levelHref,
-  levelMeta,
-  vocabByLevel,
-} from "@manabi/content";
-import { isDue, summarize, type SrsCard } from "@manabi/srs";
+import { STUDY_SECTIONS, levelHref, levelMeta, navItemHref } from "@manabi/content";
 import { cn } from "@manabi/ui";
 import { currentStreak, dayKey, levelFromXp, resetProgress, useProgress } from "@/lib/store";
 import { usePrefs } from "@/lib/prefs";
 import { useActiveLevel } from "@/lib/level";
 import { dailyCards } from "@/lib/daily-card";
-import { Mascot } from "@/components/mascot";
+import { levelDecks, moduleStatus } from "@/lib/module-status";
 
 const DAY_LABELS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
-interface DeckStat {
-  total: number;
-  reviewed: number;
-  due: number;
-  fresh: number;
-  mature: number;
-  accuracy: number;
-}
-
-function deckStats(ids: string[], cards: Record<string, SrsCard>): DeckStat {
-  const list = ids.map((id) => cards[id]).filter((card): card is SrsCard => Boolean(card));
-  const summary = summarize(list);
-
-  let due = 0;
-  let fresh = 0;
-  for (const id of ids) {
-    const card = cards[id];
-    if (!card) fresh += 1;
-    else if (isDue(card)) due += 1;
-  }
-
-  return {
-    total: ids.length,
-    reviewed: list.filter((card) => card.reviews > 0).length,
-    due,
-    fresh,
-    mature: summary.mature,
-    accuracy: summary.accuracy,
-  };
-}
-
 function formatToday(): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
+  return new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 }
 
-export default function DashboardPage() {
+interface Task {
+  key: string;
+  done: boolean;
+  title: string;
+  detail: string;
+  href: string;
+  action: string;
+}
+
+/**
+ * Hari ini — halaman pertama setelah membuka aplikasi.
+ *
+ * Satu pertanyaan saja: apa yang perlu dikerjakan sekarang? Jawabannya
+ * ditulis sebagai halaman buku catatan berisi daftar tugas, dicentang
+ * merah begitu selesai. Statistik yang lebih panjang ada di bawahnya.
+ */
+export default function TodayPage() {
   const progress = useProgress();
   const [prefs] = usePrefs();
   const { level } = useActiveLevel();
   const meta = levelMeta(level);
-  const counts = contentCountByLevel(level);
+  const decks = levelDecks(level, progress);
 
-  const { level: xpLevel, intoLevel, need } = levelFromXp(progress.xp);
+  const today = dayKey();
+  const todayActions = progress.activity[today] ?? 0;
+  const goal = Math.max(1, prefs.dailyGoal);
   const streak = currentStreak(progress);
+  const { level: xpLevel, intoLevel, need } = levelFromXp(progress.xp);
+  const quizToday = progress.quizzes.some((quiz) => dayKey(new Date(quiz.date)) === today);
 
-  const vocabStats = deckStats(vocabByLevel(level).map((item) => item.id), progress.cards);
-  const kanjiStats = deckStats(kanjiByLevel(level).map((item) => item.id), progress.cards);
-  const grammarStats = deckStats(grammarByLevel(level).map((item) => item.id), progress.cards);
+  // Modul berikutnya: modul terlacak dengan progres terendah.
+  const tracked = STUDY_SECTIONS.flatMap((section) => section.items)
+    .map((entry) => ({ entry, status: moduleStatus(entry.id, level, progress, decks) }))
+    .filter((row) => row.status.pct !== null && row.status.pct < 100)
+    .sort((a, b) => (a.status.pct ?? 0) - (b.status.pct ?? 0));
+  const next = tracked[0];
 
-  const totalDue = vocabStats.due + kanjiStats.due + grammarStats.due;
-  const totalFresh = vocabStats.fresh + kanjiStats.fresh + grammarStats.fresh;
-  const totalReviewed = vocabStats.reviewed + kanjiStats.reviewed + grammarStats.reviewed;
-  const totalItems = vocabStats.total + kanjiStats.total + grammarStats.total;
+  // Arahkan ke dek dengan antrean terbanyak.
+  const dueDecks = [
+    { due: decks.vocab.due, href: levelHref(level, "vocab") },
+    { due: decks.kanji.due, href: levelHref(level, "kanji") },
+    { due: decks.grammar.due, href: levelHref(level, "grammar") },
+    { due: decks.context.due, href: levelHref(level, "ulasan") },
+  ].sort((a, b) => b.due - a.due);
+  const reviewHref = decks.due > 0 ? dueDecks[0]!.href : levelHref(level, "vocab");
 
-  const weekly = Array.from({ length: 7 }, (_, index) => {
+  const tasks: Task[] = [
+    {
+      key: "ulasan",
+      done: decks.due === 0,
+      title: decks.due > 0 ? `Ulas ${decks.due} kartu yang jatuh tempo` : "Tidak ada kartu yang jatuh tempo",
+      detail:
+        decks.due > 0
+          ? [
+              ["kosakata", decks.vocab.due],
+              ["kanji", decks.kanji.due],
+              ["tata bahasa", decks.grammar.due],
+              ["ulasan konteks", decks.context.due],
+            ]
+              .filter(([, count]) => Number(count) > 0)
+              .map(([label, count]) => `${label} ${count}`)
+              .join(", ")
+              .replace(/^./, (first) => first.toUpperCase()) + "."
+          : "Jadwal ulangan bersih. Kartu yang hampir terlupa akan muncul lagi di sini.",
+      href: reviewHref,
+      action: decks.due > 0 ? "Mulai ulasan" : "Buka kosakata",
+    },
+    {
+      key: "baru",
+      done: todayActions >= goal,
+      title: `Capai target harian: ${Math.min(todayActions, goal)} dari ${goal} aksi`,
+      detail: next
+        ? `Saran: lanjutkan ${next.entry.label} (${next.status.pct}% · ${next.status.progressLabel}).`
+        : "Setiap kartu yang dinilai dan soal yang dijawab dihitung sebagai satu aksi.",
+      href: next ? navItemHref(level, next.entry) : levelHref(level),
+      action: next ? `Buka ${next.entry.label}` : "Buka peta belajar",
+    },
+    {
+      key: "soal",
+      done: quizToday,
+      title: quizToday ? "Latihan soal hari ini sudah dikerjakan" : "Kerjakan satu set latihan soal",
+      detail: "Soal campuran dari semua bab, lengkap dengan pembahasan.",
+      href: levelHref(level, "quiz"),
+      action: "Latihan soal",
+    },
+  ];
+  const doneCount = tasks.filter((task) => task.done).length;
+
+  const week = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
     date.setDate(date.getDate() - (6 - index));
     const key = dayKey(date);
-    return { key, label: DAY_LABELS[date.getDay()] ?? "", value: progress.activity[key] ?? 0 };
+    return { key, label: DAY_LABELS[date.getDay()] ?? "", value: progress.activity[key] ?? 0, isToday: key === today };
   });
-  const weeklyMax = Math.max(1, ...weekly.map((day) => day.value));
-  const weekTotal = weekly.reduce((sum, day) => sum + day.value, 0);
-  const todayActions = progress.activity[dayKey()] ?? 0;
-  const goalPct = Math.min(100, Math.round((todayActions / Math.max(1, prefs.dailyGoal)) * 100));
-  const todayCard = dailyCards(dayKey(), 1)[0];
 
-  const modules: Array<{
-    href: string;
-    glyph: string;
-    title: string;
-    caption: string;
-    pct: number | null;
-    tone: string;
-  }> = [
-    {
-      href: levelHref(level, "kana"),
-      glyph: "あ",
-      title: "Kana & Menulis",
-      caption: `${kana.length} huruf · kanvas menulis`,
-      pct: 100,
-      tone: "bg-accent-soft text-accent",
-    },
-    {
-      href: levelHref(level, "vocab"),
-      glyph: "語",
-      title: "Kosakata",
-      caption: `${vocabStats.reviewed} / ${vocabStats.total} diulas`,
-      pct: Math.round((vocabStats.reviewed / Math.max(1, vocabStats.total)) * 100),
-      tone: "bg-coral-soft text-coral-strong",
-    },
-    {
-      href: levelHref(level, "kanji"),
-      glyph: "漢",
-      title: "Kanji & Bacaan",
-      caption: `${kanjiStats.reviewed} / ${kanjiStats.total} diulas`,
-      pct: Math.round((kanjiStats.reviewed / Math.max(1, kanjiStats.total)) * 100),
-      tone: "bg-sky-soft text-sky",
-    },
-    {
-      href: levelHref(level, "grammar"),
-      glyph: "文",
-      title: "Tata Bahasa",
-      caption: `${grammarStats.reviewed} / ${grammarStats.total} pola`,
-      pct: Math.round((grammarStats.reviewed / Math.max(1, grammarStats.total)) * 100),
-      tone: "bg-sun-soft text-sun",
-    },
-    {
-      href: levelHref(level, "partikel"),
-      glyph: "助",
-      title: "Partikel",
-      caption: `${counts.particles} partikel · 6 pasangan`,
-      pct: null,
-      tone: "bg-accent-soft text-accent",
-    },
-    {
-      href: levelHref(level, "listening"),
-      glyph: "聴",
-      title: "Mendengar",
-      caption: `${counts.listening} dialog · 3 kecepatan`,
-      pct: null,
-      tone: "bg-sky-soft text-sky",
-    },
-    {
-      href: levelHref(level, "reading"),
-      glyph: "読",
-      title: "Membaca",
-      caption: `${Math.min(progress.readPassages.length, counts.reading)} / ${counts.reading} bacaan`,
-      pct: Math.round((Math.min(progress.readPassages.length, counts.reading) / Math.max(1, counts.reading)) * 100),
-      tone: "bg-sun-soft text-sun",
-    },
-    {
-      href: levelHref(level, "konteks"),
-      glyph: "敬",
-      title: "Konteks & Etiket",
-      caption: "Tingkat bicara, keigo, kebiasaan",
-      pct: null,
-      tone: "bg-coral-soft text-coral-strong",
-    },
-  ];
+  const card = dailyCards(today, 1)[0];
+  const glyph = card ? (card.kind === "tata-bahasa" ? "文" : card.glyph) : "";
 
   return (
-    <div className="space-y-7 pb-10 sm:space-y-9">
-      {/* ---------- Sapaan ---------- */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-black text-accent">
-              {level} · {meta.name}
-            </span>
-            <span className="text-[11px] font-black uppercase tracking-[0.12em] text-fg-subtle">
-              {formatToday()}
-            </span>
-          </div>
-          <h1 className="mt-2 font-display text-[clamp(2rem,4.4vw,3.1rem)] font-black leading-[1.04] tracking-[-0.035em] text-fg">
-            Ringkasan belajar
-          </h1>
-          <p className="mt-2 max-w-[64ch] text-[13.5px] font-medium leading-relaxed text-fg-muted">
-            {totalDue > 0
-              ? `Ada ${totalDue} kartu jatuh tempo dan ${totalFresh} kartu baru di level ${level}.`
-              : totalFresh > 0
-                ? `Tidak ada ulasan tertunda. ${totalFresh} kartu baru siap dipelajari.`
-                : `Semua kartu level ${level} sudah diulang. Saatnya menambah materi baru.`}
+    <div className="pb-10">
+      {/* ---------- Kepala ---------- */}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[14px] font-bold text-fg-muted" suppressHydrationWarning>
+            {formatToday()} · <span className="text-level">{level}</span> {meta.name}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={levelHref(level, "quiz")}
-            className="inline-flex h-11 items-center justify-center rounded-2xl border border-border bg-surface px-4 text-[13px] font-black text-fg shadow-soft transition-colors hover:border-accent/40"
-          >
-            Latihan cepat
-          </Link>
-          <Link
-            href={levelHref(level, "vocab")}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-[13px] font-black text-accent-contrast shadow-soft transition-colors hover:bg-accent-strong"
-          >
-            Mulai ulasan
-            <span aria-hidden="true">→</span>
-          </Link>
+          <h1 className="mt-1 text-[clamp(2rem,4vw,2.75rem)] font-black leading-[1.08] tracking-[-0.035em] text-fg">
+            {doneCount === tasks.length ? "Halaman hari ini selesai." : `${tasks.length - doneCount} hal untuk hari ini`}
+          </h1>
         </div>
       </header>
 
-      {/* ---------- Fokus + streak ---------- */}
-      <div className="grid gap-3 lg:grid-cols-[1.45fr_0.85fr]">
-        <section className="relative overflow-hidden rounded-[2rem] border border-accent/20 bg-gradient-to-br from-accent-soft via-surface to-sun-soft/60 p-6 shadow-soft sm:p-7">
-          <div className="relative z-10 max-w-[58ch]">
-            <p className="label-micro text-accent">Fokus hari ini</p>
-            <h2 className="mt-2 font-display text-[clamp(1.5rem,3vw,2rem)] font-black leading-[1.14] tracking-[-0.025em] text-fg">
-              {totalDue > 0 ? "Ulasan kartu menunggu." : "Latihan singkat untuk hari ini."}
-            </h2>
-            <p className="mt-2 text-[13px] font-medium leading-relaxed text-fg-muted">
-              {totalDue > 0
-                ? `Kosakata ${vocabStats.due} · kanji ${kanjiStats.due} · tata bahasa ${grammarStats.due}. Ulasan singkat menjaga materi lama tetap tinggal.`
-                : `Tidak ada antrean. Gunakan waktu ini untuk latihan campuran atau membuka ${totalFresh} kartu baru.`}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full bg-surface px-3 py-1.5 text-[11.5px] font-black text-fg shadow-soft">
-                {totalDue} jatuh tempo
-              </span>
-              <span className="rounded-full bg-surface px-3 py-1.5 text-[11.5px] font-black text-fg shadow-soft">
-                {totalFresh} kartu baru
-              </span>
-              <span className="rounded-full bg-surface px-3 py-1.5 text-[11.5px] font-black text-fg shadow-soft">
-                ±10 menit
-              </span>
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link
-                href={levelHref(level, "vocab")}
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-5 text-[13.5px] font-black text-accent-contrast shadow-soft hover:bg-accent-strong"
-              >
-                Ulas kosakata
-                <span aria-hidden="true">→</span>
-              </Link>
-              <Link
-                href={levelHref(level, "quiz")}
-                className="inline-flex h-12 items-center justify-center rounded-2xl border border-border bg-surface px-5 text-[13.5px] font-black text-fg shadow-soft hover:bg-surface-muted"
-              >
-                Latihan Soal
-              </Link>
-            </div>
-          </div>
-          <Mascot size={120} className="pointer-events-none absolute -bottom-4 right-2 hidden opacity-90 sm:block sm:right-8" />
-        </section>
-
-        <section className="rounded-[2rem] border border-border bg-surface p-5 shadow-soft sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="label-micro text-coral-strong">Streak</p>
-              <p className="mt-1 font-display text-[30px] font-black leading-none text-fg">
-                {streak} hari
-              </p>
-              <p className="mt-1 text-[12px] font-semibold text-fg-muted">
-                Total {weekTotal} aksi pekan ini
-              </p>
-            </div>
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-coral-soft text-lg" aria-hidden="true">
-              🔥
-            </span>
-          </div>
-
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center">
-            {weekly.map((day) => {
-              const levelDot = day.value === 0 ? 0 : day.value >= 20 ? 2 : 1;
-              return (
-                <div key={day.key} className="flex flex-col items-center gap-1">
-                  <span className="text-[10.5px] font-black text-fg-subtle">{day.label}</span>
-                  <span
-                    className={cn(
-                      "h-3.5 w-3.5 rounded-full",
-                      levelDot === 0
-                        ? "border border-dashed border-border bg-transparent"
-                        : levelDot === 2
-                          ? "bg-accent"
-                          : "bg-accent/45",
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="text-[10.5px] font-black text-fg-muted">{day.value}</span>
+      <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_300px]">
+        {/* ---------- Halaman tugas (buku bergaris) ---------- */}
+        <section aria-label="Tugas hari ini" className="ruled-margin relative overflow-hidden rounded-xl border border-border bg-surface shadow-soft">
+          <ol className="relative">
+            {tasks.map((task) => (
+              <li key={task.key} className="flex flex-col gap-3 border-b border-rule/70 py-4 pl-[4.25rem] pr-4 last:border-b-0 sm:flex-row sm:gap-4 sm:pr-5">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute left-5 mt-0.5 grid h-6 w-6 place-items-center rounded-[3px] border-2",
+                    task.done ? "border-shu text-shu" : "border-border-strong bg-surface",
+                  )}
+                >
+                  {task.done ? (
+                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M5 12.5 10 17 19 6.5" />
+                    </svg>
+                  ) : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={cn("text-[16.5px] font-bold leading-snug", task.done ? "text-fg-muted" : "text-fg")}>
+                    <span className="sr-only">{task.done ? "Selesai: " : "Belum: "}</span>
+                    {task.title}
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] leading-snug text-fg-muted">{task.detail}</p>
                 </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-4 border-t border-border pt-3">
-            <div className="flex items-center justify-between text-[11.5px] font-black text-fg-muted">
-              <span>Target hari ini</span>
-              <span className="tnum">
-                {Math.min(todayActions, prefs.dailyGoal)}/{prefs.dailyGoal}
-              </span>
-            </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-inset">
-              <div className="h-full rounded-full bg-sun" style={{ width: `${goalPct}%` }} />
-            </div>
-          </div>
+                <Link
+                  href={task.href}
+                  className={cn(
+                    "inline-flex h-10 shrink-0 items-center self-start rounded-lg px-3.5 text-[13px] font-bold transition-colors sm:h-9 sm:self-center",
+                    task.done
+                      ? "-ml-3.5 text-fg-muted hover:bg-surface-muted hover:text-fg sm:ml-0"
+                      : "bg-accent text-accent-contrast hover:bg-accent-strong",
+                  )}
+                >
+                  {task.action}
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
-      </div>
 
-      {/* ---------- Statistik ---------- */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[
-          {
-            label: "XP total",
-            value: progress.xp.toLocaleString("id-ID"),
-            unit: "XP",
-            hint: `Level ${xpLevel} · ${intoLevel}/${need} menuju ${xpLevel + 1}`,
-            pct: Math.round((intoLevel / need) * 100),
-            tone: "bg-accent",
-          },
-          {
-            label: "Akurasi ulasan",
-            value: String(vocabStats.accuracy),
-            unit: "%",
-            hint: `Dari ${vocabStats.reviewed} kosakata diulas`,
-            pct: vocabStats.accuracy,
-            tone: "bg-sun",
-          },
-          {
-            label: "Progres level",
-            value: String(totalItems ? Math.round((totalReviewed / totalItems) * 100) : 0),
-            unit: "%",
-            hint: `${totalReviewed} dari ${totalItems} kartu pernah diulas`,
-            pct: totalItems ? Math.round((totalReviewed / totalItems) * 100) : 0,
-            tone: "bg-coral",
-          },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-3xl border border-border bg-surface p-4 shadow-soft">
-            <p className="text-[11px] font-black uppercase tracking-[0.11em] text-fg-subtle">
-              {stat.label}
-            </p>
-            <p className="mt-1 flex items-baseline gap-1">
-              <span className="tnum font-display text-[28px] font-black leading-none text-fg">
-                {stat.value}
-              </span>
-              <span className="text-[12px] font-black text-fg-muted">{stat.unit}</span>
-            </p>
-            <p className="mt-1 text-[11.5px] font-semibold text-fg-muted">{stat.hint}</p>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface-inset">
-              <div className={cn("h-full rounded-full", stat.tone)} style={{ width: `${stat.pct}%` }} />
+        {/* ---------- Kartu stempel ---------- */}
+        <aside aria-label="Kartu stempel minggu ini" className="rounded-xl border border-border bg-surface p-5 shadow-soft">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-h3 font-bold text-fg">Kartu stempel</h2>
+            <span className="tnum text-[13px] font-bold text-coral-strong">{streak} hari beruntun</span>
+          </div>
+          <p className="mt-0.5 text-[12.5px] text-fg-muted">Satu stempel untuk setiap hari kamu belajar.</p>
+          <ol className="mt-4 grid grid-cols-7 gap-1.5">
+            {week.map((day) => (
+              <li key={day.key} className="flex flex-col items-center gap-1">
+                <span
+                  className={cn(
+                    "grid aspect-square w-full place-items-center rounded-full border",
+                    day.value > 0 ? "border-transparent" : "border-dashed border-border-strong",
+                    day.isToday && day.value === 0 && "border-solid border-level",
+                  )}
+                  title={`${day.value} aksi`}
+                >
+                  {day.value > 0 ? (
+                    <span lang="ja" aria-label={`${day.label}: ${day.value} aksi`} className="hanko h-full w-full rounded-full text-[13px]">
+                      済
+                    </span>
+                  ) : (
+                    <span className="sr-only">{day.label}: belum belajar</span>
+                  )}
+                </span>
+                <span className={cn("text-[11.5px] font-bold", day.isToday ? "text-level" : "text-fg-subtle")}>{day.label}</span>
+              </li>
+            ))}
+          </ol>
+          <dl className="mt-5 space-y-2.5 border-t border-border pt-4 text-[13px]">
+            <div className="flex justify-between gap-2">
+              <dt className="text-fg-muted">Aksi hari ini</dt>
+              <dd className="tnum font-bold text-fg">
+                {todayActions} / {goal}
+              </dd>
             </div>
-          </div>
-        ))}
+            <div className="flex justify-between gap-2">
+              <dt className="text-fg-muted">Level XP</dt>
+              <dd className="tnum font-bold text-fg">
+                {xpLevel} · {intoLevel}/{need}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-fg-muted">Total XP</dt>
+              <dd className="tnum font-bold text-fg">{progress.xp.toLocaleString("id-ID")}</dd>
+            </div>
+          </dl>
+        </aside>
       </div>
 
-      {/* ---------- Materi ---------- */}
-      <section aria-labelledby="modulesTitle">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="modulesTitle" className="font-display text-[26px] font-black tracking-tight text-fg">
-              Materi level {level}
-            </h2>
-            <p className="mt-1 text-[12.5px] font-semibold text-fg-muted">
-              8 modul · {counts.vocab} kosakata · {counts.kanji} kanji · {counts.grammar} tata bahasa
-            </p>
-          </div>
-          <Link
-            href={levelHref(level)}
-            className="inline-flex h-10 items-center rounded-2xl bg-surface-muted px-3.5 text-[12px] font-black text-fg-muted transition-colors hover:text-fg"
-          >
-            Semua modul →
-          </Link>
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {modules.map((module) => (
-            <Link
-              key={module.href}
-              href={module.href}
-              className="group flex min-h-[150px] flex-col rounded-3xl border border-border bg-surface p-4 shadow-soft transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lifted"
-            >
+      {/* ---------- Kartu hari ini + riwayat ---------- */}
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        {card ? (
+          <section aria-labelledby="kartu-hari-ini" className="rounded-xl border border-border bg-surface p-5 shadow-soft">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 id="kartu-hari-ini" className="text-h3 font-bold text-fg">
+                Kartu hari ini
+              </h2>
+              <span className="text-[12.5px] text-fg-subtle">{card.moduleLabel} · berganti tiap hari</span>
+            </div>
+            <div className="mt-4 flex items-start gap-5">
               <span
                 lang="ja"
-                aria-hidden="true"
-                className={cn("grid h-11 w-11 place-items-center rounded-2xl text-lg font-black", module.tone)}
-              >
-                {module.glyph}
-              </span>
-              <span className="mt-3 block text-[14px] font-black text-fg">{module.title}</span>
-              <span className="mt-0.5 block text-[11.5px] font-semibold leading-relaxed text-fg-muted">
-                {module.caption}
-              </span>
-              <span className="mt-auto block pt-3">
-                {module.pct === null ? (
-                  <span className="text-[11px] font-black text-fg-subtle">Terbuka langsung</span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-inset">
-                      <span className="block h-full rounded-full bg-accent" style={{ width: `${module.pct}%` }} />
-                    </span>
-                    <span className="tnum text-[10.5px] font-black text-fg-subtle">{module.pct}%</span>
-                  </span>
+                className={cn(
+                  "genko jp-serif h-28 min-w-[7rem] shrink-0 whitespace-nowrap rounded-[3px] px-3 font-bold leading-none text-fg",
+                  glyph.length <= 1 ? "text-[68px]" : glyph.length === 2 ? "text-[44px]" : "text-[30px]",
                 )}
+              >
+                {glyph}
               </span>
+              <div className="min-w-0 pt-1">
+                <p className="text-h2 font-black leading-tight text-fg">{card.title}</p>
+                <p lang="ja" className="mt-1 text-[14px] text-fg-muted">
+                  {card.reading}
+                  {card.romaji ? <span lang="id"> · {card.romaji}</span> : null}
+                </p>
+                <p className="mt-1 text-[12.5px] text-fg-subtle">{card.meta}</p>
+              </div>
+            </div>
+            <p className="mt-4 border-l-2 border-highlight pl-3 text-[13.5px] leading-relaxed text-fg-muted">{card.note}</p>
+            <Link href={card.href} className="mt-4 inline-flex text-[13.5px] font-bold text-accent hover:underline">
+              Buka di {card.moduleLabel}
             </Link>
-          ))}
-        </div>
-      </section>
+          </section>
+        ) : null}
 
-      {/* ---------- Riwayat + kartu hari ini ---------- */}
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-        <section className="rounded-3xl border border-border bg-surface p-5 shadow-soft" aria-labelledby="historyTitle">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="historyTitle" className="font-display text-[22px] font-black text-fg">
-              Riwayat latihan
+        <section aria-labelledby="riwayat" className="rounded-xl border border-border bg-surface p-5 shadow-soft">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="riwayat" className="text-h3 font-bold text-fg">
+              Nilai latihan terakhir
             </h2>
-            <Link href={levelHref(level, "quiz")} className="text-[12px] font-black text-accent hover:underline">
-              Latihan lagi →
+            <Link href={levelHref(level, "quiz")} className="text-[13px] font-bold text-accent hover:underline">
+              Latihan lagi
             </Link>
           </div>
-
           {progress.quizzes.length === 0 ? (
-            <div className="mt-4 rounded-2xl bg-surface-muted px-4 py-8 text-center">
-              <p lang="ja" aria-hidden="true" className="font-jp text-3xl font-black text-accent/40">
-                始
+            <div className="mt-6 text-center">
+              <p className="text-[14.5px] font-bold text-fg">Belum ada nilai</p>
+              <p className="mx-auto mt-1 max-w-[36ch] text-[13px] text-fg-muted">
+                Kerjakan satu set latihan campuran untuk melihat posisi awalmu.
               </p>
-              <p className="mt-2 text-sm font-black text-fg">Belum ada latihan</p>
-              <p className="mt-1 text-[12px] font-semibold text-fg-muted">
-                Mulai dari latihan campuran untuk mengukur kemampuan awal.
-              </p>
-              <Link
-                href={levelHref(level, "quiz")}
-                className="mt-3 inline-flex h-10 items-center rounded-2xl bg-accent px-4 text-[12px] font-black text-accent-contrast"
-              >
-                Coba latihan
-              </Link>
             </div>
           ) : (
             <ul className="mt-3 divide-y divide-border">
               {progress.quizzes.slice(0, 5).map((quiz) => {
-                const percent = quiz.total > 0 ? Math.round((quiz.correct / quiz.total) * 100) : 0;
+                const score = quiz.total > 0 ? Math.round((quiz.correct / quiz.total) * 100) : 0;
                 return (
-                  <li key={quiz.id} className="flex items-center justify-between gap-3 py-3">
+                  <li key={quiz.id} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-black text-fg">{quiz.label}</p>
-                      <p className="text-[11px] font-semibold text-fg-subtle">
-                        {new Date(quiz.date).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                      <p className="truncate text-[14px] font-bold text-fg">{quiz.label}</p>
+                      <p className="text-[12px] text-fg-subtle">
+                        {new Date(quiz.date).toLocaleDateString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        {" · "}
+                        {quiz.correct}/{quiz.total} benar
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="tnum text-[11.5px] font-bold text-fg-muted">
-                        {quiz.correct}/{quiz.total}
-                      </span>
-                      <span
-                        className={cn(
-                          "tnum rounded-full px-2 py-0.5 text-[11px] font-black",
-                          percent >= 70
-                            ? "bg-success-soft text-success"
-                            : percent >= 40
-                              ? "bg-warning-soft text-warning"
-                              : "bg-danger-soft text-danger",
-                        )}
-                      >
-                        {percent}%
-                      </span>
-                    </div>
+                    {/* Nilai ditulis seperti koreksi guru: angka merah pensil. */}
+                    <span
+                      className={cn(
+                        "tnum shrink-0 text-[22px] font-black leading-none tracking-tight",
+                        score >= 70 ? "text-shu" : score >= 40 ? "text-warning" : "text-fg-subtle",
+                      )}
+                    >
+                      {score}
+                    </span>
                   </li>
                 );
               })}
             </ul>
           )}
         </section>
-
-        <section className="rounded-3xl border border-border bg-surface p-5 shadow-soft" aria-labelledby="dailyTitle">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="dailyTitle" className="font-display text-[22px] font-black text-fg">
-              Kartu hari ini
-            </h2>
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[10.5px] font-black text-accent">
-              Bergilir tiap hari
-            </span>
-          </div>
-
-          {todayCard ? (
-            <div className="mt-4">
-              <p className="text-[10.5px] font-black uppercase tracking-[0.12em] text-fg-subtle">
-                {todayCard.moduleLabel} · {level}
-              </p>
-              <div className="mt-2 flex items-start gap-4">
-                <span
-                  lang="ja"
-                  className={
-                    todayCard.kind === "tata-bahasa"
-                      ? "shrink-0 font-jp text-[44px] font-black leading-none text-fg"
-                      : "shrink-0 font-jp text-[64px] font-black leading-none text-fg"
-                  }
-                >
-                  {todayCard.kind === "tata-bahasa" ? "文" : todayCard.glyph}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-display text-[20px] font-black leading-tight text-fg">
-                    {todayCard.title}
-                  </p>
-                  <p className="mt-1 text-[12.5px] font-semibold text-fg-muted">
-                    {todayCard.reading} {todayCard.romaji ? `· ${todayCard.romaji}` : ""}
-                  </p>
-                  <p className="mt-1 text-[11px] font-semibold text-fg-subtle">{todayCard.meta}</p>
-                </div>
-              </div>
-              <p className="mt-3 rounded-2xl bg-surface-muted px-3 py-2 text-[12px] font-semibold leading-relaxed text-fg-muted">
-                {todayCard.note}
-              </p>
-              <Link
-                href={todayCard.href}
-                className="mt-3 inline-flex h-10 items-center rounded-2xl bg-accent px-4 text-[12px] font-black text-accent-contrast hover:bg-accent-strong"
-              >
-                Buka materi →
-              </Link>
-            </div>
-          ) : null}
-        </section>
       </div>
 
-      {/* ---------- Jalur level + reset ---------- */}
-      <section className="rounded-3xl border border-border bg-surface p-4 shadow-soft" aria-labelledby="pathTitle">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="pathTitle" className="text-[12px] font-black uppercase tracking-[0.11em] text-fg-subtle">
-            Jalur level
-          </h2>
-          <span className="text-[11px] font-semibold text-fg-subtle">
-            Satu level, satu warna, satu progres
-          </span>
-        </div>
-        <div className="mt-3 grid grid-cols-5 gap-1.5">
-          {LEVEL_ORDER.map((item) => {
-            const ready = availableLevels.includes(item);
-            const active = item === level;
-            return (
-              <Link
-                key={item}
-                href={ready ? levelHref(item) : "#"}
-                aria-disabled={!ready}
-                className={cn(
-                  "rounded-2xl border px-2 py-2.5 text-center transition-colors",
-                  active
-                    ? "border-accent bg-accent-soft text-accent"
-                    : ready
-                      ? "border-border bg-surface text-fg-muted hover:border-accent/40"
-                      : "pointer-events-none border-dashed border-border text-fg-subtle/60",
-                )}
-              >
-                <span className="tnum block text-[15px] font-black">{item}</span>
-                <span className="mt-0.5 block truncate text-[10px] font-bold">
-                  {LEVEL_META[item].name}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[11.5px] font-semibold text-fg-subtle">
-        <p>Progres disimpan di localStorage browser ini · tanpa akun.</p>
+      <p className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[12.5px] text-fg-subtle">
+        <span>Progres disimpan di browser ini, tanpa akun.</span>
         <button
           type="button"
           className="underline underline-offset-2 hover:text-fg"
           onClick={() => {
-            if (window.confirm("Hapus semua progres belajar di browser ini?")) resetProgress();
+            if (window.confirm("Hapus semua progres belajar di browser ini? Tindakan ini tidak bisa dibatalkan.")) resetProgress();
           }}
         >
-          Reset progres
+          Hapus progres
         </button>
-      </div>
+      </p>
     </div>
   );
 }

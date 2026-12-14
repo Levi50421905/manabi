@@ -6,6 +6,34 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/) dan
 versi mengikuti [Semantic Versioning](https://semver.org/lang/id/). Catatan
 pembaruan lintas project tidak tinggal di sini — itu ada di situs pribadi.
 
+## [Belum dirilis]
+
+Rombak total desain ke arah **「ノート」Buku Catatan**, menggantikan Arah 3 "Nakama".
+
+### Diubah
+
+- **Sistem visual baru**: kertas putih bergaris biru, tinta biru-hitam, indigo 藍 untuk aksi,
+  merah pensil 朱 untuk tanda, stabilo untuk sorotan. Tema gelap menjadi papan tulis hijau-hitam
+  dengan warna kapur. Detail di `docs/DESIGN-SYSTEM.md`.
+- **Tipografi**: M PLUS 2 untuk UI (Latin & Jepang serasi) dan Zen Old Mincho untuk glyph Jepang
+  besar. Label kapital renggang dihapus dari seluruh aplikasi.
+- **Logo**: stempel hanko 学 menggantikan maskot matcha; ikon situs ikut diganti.
+- **Struktur menu**: Hari ini · Peta belajar · materi dalam tiga bab (Aksara, Bahasa,
+  Keterampilan) · Latihan. Kamus pindah ke kolom cari di bilah atas; Pengaturan dan Tentang
+  keluar dari daftar materi.
+- **Navigasi mobile**: 4 tab (Hari ini, Belajar, Latihan, Kamus) menggantikan 5 tab dengan dua
+  sheet; materi dibuka lewat halaman Peta belajar.
+- **Dasbor menjadi "Hari ini"**: daftar tugas harian yang dicentang merah saat selesai, kartu
+  stempel 7 hari, kartu hari ini, dan nilai latihan terakhir.
+- **Ringkasan level menjadi "Peta belajar"**: daftar isi per bab dengan progres per modul.
+  Tautan Bank Soal yang tertinggal di sana dihapus (Bank Soal adalah lapisan data).
+- **Beranda baru**: halaman buku bergaris, contoh kartu kanji 学, dan daftar isi N5.
+- Transisi halaman disederhanakan menjadi satu fade singkat.
+
+### Dihapus
+
+- Maskot (`components/mascot.tsx`), latar gradasi, dan efek kilau tak berujung.
+
 ## [2.8.0] — 2026-11-13
 
 Rilis ini menerapkan **Arah 3 "Nakama"** — arah desain baru — ke hampir seluruh aplikasi, lalu

@@ -315,7 +315,7 @@ export default function SettingsPage() {
 
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-5 text-caption text-fg-muted">
         <Link href="/dashboard" className="transition-colors hover:text-fg">
-          ← Kembali ke dasbor
+          ← Kembali ke Hari ini
         </Link>
         <Link href="/about" className="transition-colors hover:text-fg">
           Kredit data &amp; lisensi

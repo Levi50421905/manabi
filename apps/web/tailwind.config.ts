@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Design system 「なかま」Nakama.
+ * Design system 「ノート」Buku Catatan.
  * Semua warna memakai CSS variable (lihat app/globals.css) supaya tema terang
  * dan gelap berganti tanpa menulis ulang kelas di komponen.
  */
@@ -43,6 +43,13 @@ const config: Config = {
         "sky-soft": "rgb(var(--sky-soft) / <alpha-value>)",
         sun: "rgb(var(--sun) / <alpha-value>)",
         "sun-soft": "rgb(var(--sun-soft) / <alpha-value>)",
+        highlight: "rgb(var(--highlight) / <alpha-value>)",
+        rule: "rgb(var(--rule) / <alpha-value>)",
+        margin: "rgb(var(--margin) / <alpha-value>)",
+        /* alias bernama sesuai arah desain */
+        ai: "rgb(var(--accent) / <alpha-value>)",
+        shu: "rgb(var(--coral) / <alpha-value>)",
+        "shu-soft": "rgb(var(--coral-soft) / <alpha-value>)",
 
         /* ---- level JLPT aktif ---- */
         level: "rgb(var(--level) / <alpha-value>)",
@@ -91,48 +98,50 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: [
-          "Nunito",
-          "ui-sans-serif",
-          "system-ui",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Arial",
-          "sans-serif",
-        ],
-        display: [
-          "Nunito",
-          "ui-rounded",
-          "system-ui",
-          "Segoe UI",
-          "Arial",
-          "sans-serif",
-        ],
-        jp: ['"Noto Sans JP"', '"Hiragino Sans"', '"Yu Gothic"', "Meiryo", "sans-serif"],
-        "jp-serif": [
-          '"Noto Sans JP"',
-          '"Hiragino Sans"',
-          '"Yu Gothic"',
-          "Meiryo",
-          "sans-serif",
-        ],
+        sans: ["var(--font-mplus)", '"M PLUS 2"', '"Hiragino Sans"', '"Yu Gothic"', "system-ui", "Segoe UI", "sans-serif"],
+        display: ["var(--font-mplus)", '"M PLUS 2"', '"Hiragino Sans"', '"Yu Gothic"', "system-ui", "sans-serif"],
+        jp: ["var(--font-mplus)", '"M PLUS 2"', '"Hiragino Sans"', '"Yu Gothic"', "Meiryo", "sans-serif"],
+        "jp-serif": ["var(--font-mincho)", '"Zen Old Mincho"', '"Hiragino Mincho ProN"', '"Yu Mincho"', "serif"],
+        mincho: ["var(--font-mincho)", '"Zen Old Mincho"', '"Hiragino Mincho ProN"', '"Yu Mincho"', "serif"],
+      },
+      /*
+       * Bobot huruf: M PLUS 2 di 900 terlalu berat untuk UI padat. Kelas lama
+       * `font-black` dan `font-extrabold` dipetakan ke bobot yang lebih tenang.
+       */
+      fontWeight: {
+        extrabold: "700",
+        black: "800",
       },
       fontSize: {
-        display: ["clamp(2.4rem, 1.6rem + 3.2vw, 3.9rem)", { lineHeight: "1.02", letterSpacing: "-0.03em" }],
-        h1: ["2rem", { lineHeight: "2.4rem", letterSpacing: "-0.028em" }],
-        h2: ["1.5rem", { lineHeight: "1.95rem", letterSpacing: "-0.02em" }],
-        h3: ["1.0625rem", { lineHeight: "1.55rem", letterSpacing: "-0.012em" }],
-        body: ["0.9375rem", { lineHeight: "1.6rem" }],
-        caption: ["0.75rem", { lineHeight: "1.0625rem" }],
+        display: ["clamp(2.5rem, 1.7rem + 3.4vw, 4.25rem)", { lineHeight: "1.04", letterSpacing: "-0.035em" }],
+        h1: ["2rem", { lineHeight: "2.4rem", letterSpacing: "-0.025em" }],
+        h2: ["1.375rem", { lineHeight: "1.8rem", letterSpacing: "-0.015em" }],
+        h3: ["1.0625rem", { lineHeight: "1.5rem", letterSpacing: "-0.008em" }],
+        body: ["0.9375rem", { lineHeight: "1.65rem" }],
+        caption: ["0.8125rem", { lineHeight: "1.15rem" }],
       },
-      boxShadow: {
-        soft: "0 4px 14px rgb(36 32 27 / 0.06)",
-        lifted: "0 10px 30px rgb(36 32 27 / 0.1)",
-        overlay: "0 24px 60px -18px rgb(36 32 27 / 0.28), 0 4px 14px rgb(36 32 27 / 0.06)",
-      },
+      /*
+       * Bentuk buku catatan: sudut kecil dan tegas. Skala lama dipetakan ulang
+       * supaya halaman yang memakai rounded-2xl/3xl ikut menjadi lebih tegas.
+       */
       borderRadius: {
-        "4xl": "2rem",
+        sm: "3px",
+        DEFAULT: "4px",
+        md: "5px",
+        lg: "6px",
+        xl: "8px",
+        "2xl": "10px",
+        "3xl": "12px",
+        "4xl": "14px",
+      },
+      /*
+       * Kertas tidak berbayang. shadow-soft = garis bawah tipis seperti kertas
+       * yang ditumpuk; bayangan sungguhan hanya untuk elemen mengambang.
+       */
+      boxShadow: {
+        soft: "0 1px 0 rgb(var(--border-strong) / 0.55)",
+        lifted: "0 1px 0 rgb(var(--border-strong) / 0.6), 0 6px 16px -8px rgb(24 33 58 / 0.18)",
+        overlay: "0 24px 60px -18px rgb(10 16 32 / 0.35), 0 2px 8px rgb(10 16 32 / 0.08)",
       },
       keyframes: {
         "fade-up": {

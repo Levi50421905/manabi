@@ -292,7 +292,7 @@ export default function AboutPage() {
 
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6 text-caption text-fg-muted">
         <Link href="/dashboard" className="transition-colors hover:text-fg">
-          ← Kembali ke dasbor
+          ← Kembali ke Hari ini
         </Link>
         <Link href="/settings" className="transition-colors hover:text-fg">
           Pengaturan

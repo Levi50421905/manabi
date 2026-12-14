@@ -83,7 +83,7 @@ function LevelComingSoon({ level }: { level: JlptLevel }) {
           <Button>Ke level {firstReady}</Button>
         </Link>
         <Link href="/dashboard">
-          <Button variant="outline">Buka dasbor</Button>
+          <Button variant="outline">Buka Hari ini</Button>
         </Link>
       </div>
     </div>

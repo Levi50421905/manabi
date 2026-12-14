@@ -54,6 +54,8 @@ export {
   NAV_ITEMS,
   NAV_SECTIONS,
   MATERI_ITEMS,
+  STUDY_SECTIONS,
+  navSection,
   isJlptLevel,
   levelClassName,
   levelHref,
@@ -64,7 +66,7 @@ export {
   navSubHref,
   nextAvailableLevel,
 } from "./curriculum";
-export type { LevelMeta, NavItem, NavSection, NavSubItem } from "./curriculum";
+export type { LevelMeta, NavItem, NavSection, NavSectionId, NavSubItem } from "./curriculum";
 export { hiragana, katakana, kana, kanaRows, kanaRowLabels } from "./data/kana";
 export { vocabN5 } from "./data/vocab-n5";
 export { vocabN5Batch1 } from "./data/vocab-n5-batch-1";

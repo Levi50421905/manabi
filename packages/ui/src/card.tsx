@@ -8,7 +8,7 @@ const variants: Record<CardVariant, string> = {
   muted: "border-border bg-surface-muted",
   outline: "border-border-strong bg-transparent",
   interactive:
-    "border-border bg-surface shadow-soft transition-[border-color,box-shadow,transform] duration-200 ease-emphasized hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lifted",
+    "border-border bg-surface shadow-soft transition-[border-color,box-shadow,transform] duration-200 ease-emphasized hover:border-level/50 hover:bg-surface-muted",
 };
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -16,11 +16,11 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Permukaan dasar aplikasi. Kartu Nakama: sudut besar, garis hangat, dan
- * bayangan tipis supaya terasa seperti kartu yang bisa dipegang.
+ * Permukaan dasar aplikasi: selembar kertas dengan garis tepi tipis dan
+ * garis bawah seperti kertas bertumpuk.
  */
 export function Card({ className, variant = "default", ...props }: CardProps) {
-  return <div className={cn("rounded-2xl border", variants[variant], className)} {...props} />;
+  return <div className={cn("rounded-xl border", variants[variant], className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

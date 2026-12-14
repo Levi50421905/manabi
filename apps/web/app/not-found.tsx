@@ -46,7 +46,7 @@ export default function NotFound() {
 
       <div className="mt-7 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
         <Link href="/dashboard" className={PRIMARY_LINK}>
-          Kembali ke dasbor
+          Kembali ke Hari ini
         </Link>
         <Link href={levelHref(firstLevel)} className={SECONDARY_LINK}>
           Buka level {firstLevel}

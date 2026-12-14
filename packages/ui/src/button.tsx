@@ -11,10 +11,10 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex select-none items-center justify-center gap-2 rounded-xl font-bold transition-[background-color,color,border-color,box-shadow,transform] duration-150 ease-emphasized hover:-translate-y-px active:translate-y-0 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-45 disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper";
+  "inline-flex select-none items-center justify-center gap-2 rounded-lg font-bold transition-[background-color,color,border-color,box-shadow,transform] duration-150 ease-emphasized active:translate-y-px disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-accent-contrast shadow-soft hover:bg-accent-strong hover:shadow-lifted",
+  primary: "bg-accent text-accent-contrast hover:bg-accent-strong",
   secondary: "bg-accent-soft text-accent-strong hover:bg-accent-soft/80",
   outline: "border border-border-strong bg-surface text-fg hover:border-accent hover:bg-surface-muted",
   ghost: "text-fg-muted hover:bg-surface-muted hover:text-fg",

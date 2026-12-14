@@ -1,5 +1,6 @@
 "use client";
 
+import { ScoreMark } from "@/components/score-mark";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -264,10 +265,7 @@ export default function LatihanBacaanPage() {
         />
         <Card>
           <CardBody className="space-y-4 p-5">
-            <p className="tnum font-display text-5xl font-semibold leading-none text-fg">
-              {percent}
-              <span className="ml-1 text-lg text-fg-muted">%</span>
-            </p>
+            <ScoreMark className="-ml-4 -mt-2" value={`${percent}%`} percent={percent} />
             <p className="text-body text-fg-muted">{scoreMessage(correctCount, items.length)}</p>
             <ProgressBar value={correctCount} max={Math.max(1, items.length)} tone="level" />
             <ul className="space-y-1.5">
@@ -291,7 +289,7 @@ export default function LatihanBacaanPage() {
                 Ulangi
               </Button>
               <Button variant="ghost" onClick={() => router.push("/dashboard")}>
-                Ke dasbor
+                Ke Hari ini
               </Button>
             </div>
           </CardBody>

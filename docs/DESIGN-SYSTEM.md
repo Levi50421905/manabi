@@ -1,191 +1,173 @@
-# Manabi Design System — 「和モダン」 Editorial Warm
+# Manabi Design System — 「ノート」Buku Catatan
 
 Dokumen ini adalah **kontrak** untuk semua orang (manusia maupun agen) yang menulis UI di
-repo ini. Setiap halaman wajib mengikuti aturan di sini. Kalau butuh sesuatu yang belum ada,
-tambahkan ke `packages/ui` — **jangan** membuat varian lokal di dalam halaman.
+repo ini. Kalau butuh sesuatu yang belum ada, tambahkan ke `packages/ui` atau ke lapisan
+komponen di `apps/web/app/globals.css` — **jangan** membuat varian lokal di dalam halaman.
+
+Menggantikan arah 「なかま」Nakama (krem + matcha + maskot) sejak rombak desain 3.0.
 
 ---
 
 ## 1. Konsep
 
-Manabi bukan aplikasi game, tapi **buku teks Jepang modern yang hidup**. Materi terbesarnya
-adalah teks Jepang (708 kosakata, 111 kanji, bacaan), jadi tipografi dan ruang kosong adalah
-produk utamanya.
+Manabi adalah **buku catatan belajar** milik pembelajar: buku tulis sekolah Jepang yang rapi.
+Kertas putih bergaris biru, tinta biru-hitam, cap merah guru, dan stabilo untuk sorotan.
 
 Tiga prinsip:
 
-1. **Konten Jepang adalah bintang.** Teks Jepang selalu lebih besar, lebih gelap, dan lebih
-   "bernyawa" daripada terjemahan Indonesianya.
-2. **Tenang, bukan ramai.** Satu aksen warna per layar. Garis rambut (hairline) lebih sering
-   dipakai daripada bayangan. Tidak ada animasi dekoratif yang menutupi teks.
-3. **Siap bertingkat.** Setiap permukaan tahu level JLPT-nya. Menambah N4 = menambah data +
-   satu entri metadata, **bukan** menyunting layout.
+1. **Glyph Jepang adalah ilustrasinya.** Tidak ada maskot atau gambar dekoratif. Huruf Jepang
+   besar ber-Mincho di dalam kotak genkō (原稿用紙) adalah elemen paling berani di setiap layar.
+2. **Kertas, bukan kartu.** Garis tepi tipis dan garis bawah seperti kertas bertumpuk, sudut
+   kecil dan tegas. Bayangan sungguhan hanya untuk elemen yang mengambang.
+3. **Merah berarti tanda.** Merah pensil koreksi (朱) hanya untuk tanda: stempel, centang
+   selesai, streak, nilai, dan kesalahan. Bukan untuk dekorasi.
 
 ---
 
 ## 2. Tipografi
 
-| Peran | Token kelas | Font | Pemakaian |
+| Peran | Kelas | Font | Pemakaian |
 |---|---|---|---|
-| Display | `font-display` | Newsreader (serif) | `h1`, `h2`, angka besar, judul kartu |
-| UI | `font-sans` | Inter | label, tombol, paragraf Indonesia |
-| Jepang UI | `font-jp` | Noto Sans JP | teks Jepang ukuran kecil–sedang |
-| Jepang display | `font-jp-serif` | Noto Serif JP | kanji besar, kata di flashcard, judul bacaan |
-| Mikro-label | `label-micro` | sistem mono | eyebrow, kolom tabel, metadata |
+| UI & Latin | `font-sans` (default) | M PLUS 2 | semua teks Indonesia, judul, angka |
+| Jepang UI | `font-jp` / `.jp` | M PLUS 2 | teks Jepang kecil–sedang, kalimat contoh |
+| Jepang pajangan | `.jp-serif` / `font-mincho` | Zen Old Mincho | glyph besar, kotak genkō, label Jepang pendamping |
 
-### Skala teks
+M PLUS 2 dirancang dengan huruf Latin dan Jepang yang serasi, jadi satu keluarga cukup untuk
+UI. Mincho dipakai sebagai kontras yang jelas: seperti huruf cetak buku pelajaran.
 
-Pakai kelas ini; jangan mengarang ukuran baru.
-
-```
-text-display  40/44px  serif   → h1 halaman marketing
-text-h1       30/36px  serif   → h1 halaman aplikasi
-text-h2       21/28px  serif   → judul seksi besar
-text-h3       16/24px  sans 600 → judul kartu
-text-body     14/22px  sans    → paragraf
-text-sm       13/20px  sans    → teks sekunder
-text-xs       12/17px  sans    → metadata
-label-micro   11/16px  mono 500, uppercase, tracking 0.12em
-```
-
-**Batas keras:** tidak ada teks di bawah **12px**. Teks mikro lama (`text-[10px]`,
-`text-[11px]`) wajib dinaikkan.
-
-Teks Jepang panjang (`font-jp`) minimal `15px`. Kanji di flashcard minimal `40px`.
+- `font-black` = 800, `font-extrabold` = 700 (dipetakan ulang di `tailwind.config.ts`).
+- Judul: `font-black`, tracking rapat (`-0.025em` s.d. `-0.035em`).
+- **Tidak ada label kapital renggang.** `.label-micro` sekarang huruf biasa, 12.5px, tebal.
+- Teks minimal 12px. Teks Jepang panjang minimal 15px. Glyph flashcard minimal 40px.
+- Lebar baca paragraf maksimal ±60ch.
 
 ---
 
 ## 3. Warna
 
-Semua warna lewat token semantik (CSS variable → Tailwind). **Tidak boleh** ada hex langsung
-di dalam komponen halaman.
+Semua warna lewat token (CSS variable RGB → Tailwind). Nama token lama tetap dipakai supaya
+halaman lama ikut berganti tanpa disunting; alias bernama tersedia untuk kode baru.
 
-### Netral (hangat, bukan abu-biru)
-
-| Token | Terang | Gelap | Pakai untuk |
+| Token | Terang (kertas) | Gelap (papan tulis 黒板) | Peran |
 |---|---|---|---|
-| `bg-paper` | `#FAF8F4` | `#121110` | latar halaman |
-| `bg-surface` | `#FFFFFF` | `#1A1918` | kartu, panel |
-| `bg-surface-muted` | `#F5F2EB` | `#232120` | header tabel, chip pasif |
-| `border-border` | `#E5E0D5` | `#302D2A` | garis rambut |
-| `text-fg` | `#1A1815` | `#F2EFE9` | teks utama |
-| `text-fg-muted` | `#6E685C` | `#A8A296` | teks sekunder |
-| `text-fg-subtle` | `#948F82` | `#7A7466` | metadata paling lemah |
+| `paper` | `#F3F5F8` | `#16201C` | latar halaman |
+| `surface` | `#FFFFFF` | `#1D2924` | lembar kertas |
+| `border` / `rule` | `#D8E0EC` / `#CDDAEE` | `#32443C` | garis tepi / garis buku |
+| `fg` | `#18213A` tinta biru-hitam | `#ECF1EA` kapur | teks utama |
+| `accent` (`ai`) | `#2D4FA3` 藍 indigo | `#A8C0F6` kapur biru | aksi utama, tautan, aktif |
+| `coral` (`shu`) | `#CE3F2E` 朱 merah pensil | `#F4A08F` kapur merah | stempel, tanda, streak, salah |
+| `highlight` | `#FFE45C` stabilo | `#F0D77A` kapur kuning | sorotan (`.marker`), seleksi teks |
+| `success` | `#1E704C` | `#9FD8B4` | benar / selesai |
 
-### Aksen per level (kunci ekstensibilitas)
-
-Setiap level JLPT punya satu warna. Shell men-set variabel `--level*` pada wrapper sesuai
-level aktif, sehingga satu komponen yang sama otomatis berwarna benar di N5 maupun N4.
-
-| Level | Terang | Gelap | Kesan |
-|---|---|---|---|
-| N5 | `#B04A6B` rose | `#E88BA9` | pemula, hangat |
-| N4 | `#2F6E5E` pine | `#6FC2A8` | berkembang |
-| N3 | `#3F4E8C` indigo | `#93A3E8` | menengah |
-| N2 | `#8A5A16` ochre | `#E0B36A` | mahir |
-| N1 | `#6B3A78` plum | `#C79BD6` | ahli |
-
-Token: `text-level`, `bg-level`, `bg-level-soft`, `border-level`, `text-level-contrast`.
-
-Aksen brand (`accent`) = rose N5. Dipakai **hanya** untuk CTA utama, link, dan status aktif.
-Maksimal **satu** tombol `variant="primary"` per layar.
-
-### Semantik
-
-`success` (matcha), `warning` (amber), `danger` (red) — hanya untuk status, tidak untuk dekorasi.
+**Warna per level** (`--level*`, dipasang shell lewat `.level-n5` dst.): N5 indigo, N4 hijau
+tinta, N3 ungu, N2 cokelat sepia, N1 merah tua. Komponen memakai `text-level`, `bg-level`,
+`bg-level-soft` dan otomatis benar di semua level.
 
 ---
 
 ## 4. Bentuk & ruang
 
-- **Radius:** `rounded-md` 8px (chip kecil), `rounded-lg` 12px (tombol, input), `rounded-xl` 16px
-  (kartu), `rounded-2xl` 20px (panel besar, modal). Tidak ada `rounded-full` kecuali avatar/pill.
-- **Garis rambut:** `border border-border`. Bayangan hanya untuk elemen mengambang
-  (`shadow-soft`, `shadow-lifted`, `shadow-overlay`). Kartu biasa **tidak** pakai bayangan.
-- **Spasi:** skala 4px. Jarak antar-seksi `space-y-8` (mobile) / `space-y-10` (desktop).
-  Padding kartu `p-4` (mobile) / `p-5`–`p-6` (desktop).
-- **Lebar baca:** paragraf maksimum `max-w-[68ch]`. Kontainer halaman `max-w-[1120px]`.
-- **Tekstur:** `bg-paper` memakai noise halus (`bg-grain`) — sudah dipasang di `body`, jangan
-  ditambah lagi per kartu.
+- **Radius** (dipetakan ulang): `rounded-md` 5px, `rounded-lg` 6px (tombol, input),
+  `rounded-xl` 8px (lembar/kartu), `rounded-2xl` 10px, `rounded-3xl` 12px (panel besar).
+  `rounded-full` hanya untuk chip filter, stempel kalender, dan bar progres.
+- **Bayangan:** `shadow-soft` = garis bawah 1px (kertas bertumpuk). `shadow-lifted` untuk
+  kartu contoh yang mengambang. `shadow-overlay` untuk sheet & dialog.
+- **Pola buku** (kelas komponen di `globals.css`):
+  - `.genko` — kotak genkō dengan garis bantu silang di tengah, untuk glyph.
+  - `.ruled` — halaman bergaris + garis margin merah (hero beranda).
+  - `.ruled-margin` — hanya garis margin, untuk daftar yang tinggi barisnya tidak seragam.
+  - `.hanko` — stempel merah dengan glyph Mincho putih (logo, kartu stempel, langkah).
+  - `.marker` — sorotan stabilo di bawah teks. Hemat: paling banyak satu per layar.
+- Spasi skala 4px. Kontainer konten `max-w-[1180px]`.
 
 ---
 
-## 5. Shell & navigasi
+## 5. Struktur menu & shell
+
+Satu sumber: `NAV_SECTIONS` di `packages/content/src/curriculum.ts`.
+
+```
+Hari ini        /dashboard        apa yang dikerjakan sekarang (global)
+Peta belajar    /[level]          daftar isi level, progres per modul
+── Aksara 文字 ──────── Bab 1
+   Kana & Menulis, Kanji & Bacaan
+── Bahasa 言葉 ──────── Bab 2
+   Kosakata, Tata Bahasa, Partikel, Konteks & Etiket
+── Keterampilan 技能 ── Bab 3
+   Mendengar, Membaca
+── Latihan 練習 ──
+   Ulasan Konteks, Latihan Soal, Simulasi Ujian
+Referensi (bukan menu belajar)
+   Kamus → kolom cari di bilah atas · Pengaturan & Tentang → kaki rail / ikon roda gigi
+```
+
+Kelompok materi ditandai `study: true` dan diekspor sebagai `STUDY_SECTIONS`; urutannya adalah
+urutan belajar yang sungguhan, jadi boleh diberi nomor "Bab 1–3". Menambah modul = menambah
+satu `NavItem` ke kelompok yang tepat.
 
 ### Desktop ≥1024px
 
 ```
-┌────────────┬──────────────────────────────────────────┐
-│ Rail 264px │ Konten max-w 1120px, padding 32–40px     │
-│ · brand    │                                          │
-│ · level    │                                          │
-│ · nav      │                                          │
-│ · progres  │                                          │
-└────────────┴──────────────────────────────────────────┘
+┌──────────────┬───────────────────────────────────────────────────┐
+│ [学] Manabi   │ N5 / Kosakata      [ Cari kata, kanji… ] 連 3  ☾  │
+│ N5 N4 N3 …   ├───────────────────────────────────────────────────┤
+│ 今 Hari ini   │                                                   │
+│ 地 Peta       │   konten, max-w 1180px                            │
+│ Aksara 文字   │                                                   │
+│  あ …         │                                                   │
+│ …            │                                                   │
+│ Target ▓▓░   │                                                   │
+│ Pengaturan · Tentang                                             │
+└──────────────┴───────────────────────────────────────────────────┘
 ```
 
-Rail berisi: brand + level switcher, nav **terkelompok** (BELAJAR / LATIHAN / REFERENSI),
-lalu kartu progres di dasar rail. Nav item aktif = `bg-level-soft text-level` dengan indikator
-garis kiri 2px.
+Rail = indeks buku. Item aktif: `bg-level-soft text-level` + garis kiri 3px + glyph terisi.
 
 ### Mobile <1024px
 
-- **Top bar** lengket (48–56px): logo kecil · level switcher chip · streak/XP ringkas.
-- **Bottom nav** 5 tab: Dasbor · Belajar · Ulang · Latihan · Lainnya.
-  - Tab "Belajar" membuka sheet berisi modul belajar (kana, tulis, kosakata, kanji, tata
-    bahasa, listening, membaca) dalam grid 2 kolom.
-  - Tab "Lainnya" membuka sheet berisi ujian, kamus, pengaturan, tentang.
-- Semua sheet/dialog: `role="dialog"`, tutup dengan Esc dan klik latar, `aria-modal`.
-- Target sentuh minimal **44×44px**. Bottom nav punya `pb-[env(safe-area-inset-bottom)]`.
-
-### Level switcher
-
-Selalu terlihat. Desktop: di dalam rail, bentuk baris 5 tombol level. Mobile: chip di top bar →
-sheet. Level tanpa materi dirender nonaktif dengan label "Segera".
+- Bilah atas: stempel (→ beranda), chip level (→ sheet level), streak, roda gigi (→ pengaturan).
+- Navigasi bawah 4 tab: **Hari ini · Belajar** (peta level) **· Latihan** (sheet 3 latihan)
+  **· Kamus**. Target sentuh ≥44px, `pb-[env(safe-area-inset-bottom)]`.
+- Sheet: `role="dialog"`, `aria-modal`, tutup dengan Esc dan klik latar.
 
 ---
 
 ## 6. Anatomi halaman
 
-Setiap halaman modul memakai urutan yang sama — ini yang membuat aplikasi terasa satu produk:
-
 ```
-<PageShell>
-  <PageHeader eyebrow="N5 · Kosakata" title="Kosakata" description="…" actions={<…/>} />
-  <Toolbar>filter, pencarian, mode</Toolbar>   ← opsional, sticky di mobile
-  <Section>…</Section>
-</PageShell>
+<PageHeader eyebrow={…} title="Kosakata" japanese="語彙" description="…" actions={…} />
+<Toolbar>filter, pencarian, mode</Toolbar>   ← opsional
+<Section>…</Section>
 ```
 
-`PageHeader` memakai `font-display` untuk judul dan selalu punya `eyebrow`
-berisi level + nama modul.
+Halaman kunci yang menetapkan pola:
 
-### Keadaan wajib
+- **Hari ini** — daftar tugas di atas lembar bermargin merah; tugas selesai dicentang merah.
+  Kartu stempel 7 hari (済) menggantikan grafik batang streak.
+- **Peta belajar** — daftar isi: angka level besar, bab bernomor, baris modul dengan glyph
+  genkō, ukuran materi, dan progres.
+- **Beranda** — halaman buku bergaris, contoh kartu kanji 学, daftar isi bertitik penuntun.
 
-Setiap halaman yang memuat daftar wajib menangani: **memuat**, **kosong**, **tidak ada hasil**.
-Gunakan `EmptyState` (ikon/glyph kanji, judul, deskripsi, satu aksi). Jangan biarkan layar
-kosong tanpa penjelasan.
+Setiap daftar wajib punya keadaan memuat, kosong, dan tidak ada hasil (`EmptyState`).
 
 ---
 
 ## 7. Aturan mobile-first
 
 1. Tulis kelas untuk mobile dulu, lalu `sm:` / `md:` / `lg:`.
-2. **Dilarang** `overflow-x-auto` untuk struktur utama; hanya untuk chip filter.
-3. Tabel → ubah jadi daftar kartu di bawah `md`.
-4. Aksi utama harus bisa dijangkau ibu jari: tombol utama di kanan bawah atau lebar penuh.
-5. Tidak ada teks terpotong (`truncate`) untuk informasi penting; boleh untuk judul sekunder.
-6. Uji di 390×844 dan 360×800.
+2. `overflow-x-auto` hanya untuk chip filter, bukan struktur utama.
+3. Baris dengan tombol di kanan menjadi tumpuk di bawah `sm`.
+4. Uji di 375×812 dan 360×800, terang dan gelap.
 
 ---
 
 ## 8. Gerak
 
-- Durasi `150ms` (hover/press), `200ms` (masuk), easing `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Hanya `opacity`/`transform`. Tidak ada animasi tak berujung kecuali indikator loading.
+- Satu gerak saat pindah halaman: fade 160ms. Tidak ada efek naik-bertahap per seksi.
+- Gerak yang menjawab aksi (buka sheet, isi bar progres, centang) boleh, 150–220ms,
+  easing `cubic-bezier(0.22, 1, 0.36, 1)`.
+- Tidak ada animasi tak berujung kecuali indikator memuat.
 - Semua wajib menghormati `prefers-reduced-motion` (sudah global di `globals.css`).
-- **Dihapus:** hujan kelopak sakura, pohon sakura beranimasi. Penggantinya ornamen statis
-  (teks vertikal Jepang, garis tipis).
 
 ---
 

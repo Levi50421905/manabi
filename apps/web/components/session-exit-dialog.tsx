@@ -111,7 +111,7 @@ export function SessionExitDialog({
         tabIndex={-1}
         className="animate-pop relative w-full max-w-[460px] rounded-2xl border border-border bg-surface p-5 shadow-overlay focus:outline-none sm:p-6"
       >
-        <p className="text-caption font-semibold uppercase tracking-[0.12em] text-fg-subtle">
+        <p className="text-caption font-semibold text-fg-subtle">
           Sesi berjalan
         </p>
         <h2

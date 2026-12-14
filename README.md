@@ -49,8 +49,8 @@ Struktur menu (grup, label, glyph, path, sub-tab) dibaca dari
 | Rute | Isi |
 |---|---|
 | `/` | Beranda: penjelasan produk, untuk siapa, cara belajar, peta level, CTA |
-| `/dashboard` | XP, level, streak, kartu jatuh tempo, aktivitas 7 hari, riwayat latihan |
-| `/[level]` | Ringkasan level: jumlah materi, progres per modul, aktivitas minggu ini |
+| `/dashboard` | **Hari ini**: daftar tugas harian, kartu stempel 7 hari, kartu hari ini, nilai latihan |
+| `/[level]` | **Peta belajar**: daftar isi level per bab (Aksara, Bahasa, Keterampilan) + Latihan |
 | `/[level]/kana` | Hiragana & katakana + kuis dua arah (tab **Kana & Menulis**) |
 | `/[level]/write` | Latihan menulis kana & kanji di kanvas (tab pasangan Kana) |
 | `/[level]/vocab` | 708 kosakata N5 + sesi SRS + re-queue otomatis saat "Lupa" |
@@ -67,7 +67,7 @@ Struktur menu (grup, label, glyph, path, sub-tab) dibaca dari
 | `/[level]/reading` | 10 bacaan berfurigana + pertanyaan pemahaman |
 | `/[level]/quiz` | Latihan: 9 mode + **Bentuk jawaban** (Terjemahan/Romaji/Kana) + sumber Bank Soal N5/JFT-Basic |
 | `/[level]/ujian` | Simulasi JLPT N5 dan JFT-Basic |
-| `/dictionary` | Pencarian lintas level: kosakata, kanji, tata bahasa, bacaan (global) |
+| `/dictionary` | Pencarian lintas level (global). Juga dibuka dari kolom cari di bilah atas, `?q=` |
 | `/settings` | Tema, target harian, kecepatan suara, furigana, reset data (global) |
 | `/about` | Metodologi, kredit data terbuka, lisensi, peta level |
 
