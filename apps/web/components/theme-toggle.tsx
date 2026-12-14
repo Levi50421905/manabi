@@ -28,10 +28,10 @@ export function ThemeToggle({ compact = false, className }: { compact?: boolean;
     <button
       type="button"
       onClick={toggle}
-      aria-label={isDark ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
+      aria-label={isDark ? "Ganti ke tema terang (kertas)" : "Ganti ke tema gelap (papan tulis)"}
       className={cn(
-        "group inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-border bg-surface px-3 text-caption font-extrabold text-fg-muted shadow-soft transition-colors hover:border-border-strong hover:text-fg",
-        compact && "w-11 px-0",
+        "group inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3 text-caption font-bold text-fg-muted transition-colors hover:border-border-strong hover:text-fg",
+        compact && "w-9 px-0",
         className,
       )}
     >
@@ -41,7 +41,7 @@ export function ThemeToggle({ compact = false, className }: { compact?: boolean;
       >
         {isDark ? "☀" : "☾"}
       </span>
-      {compact ? null : <span>{isDark ? "Terang" : "Gelap"}</span>}
+      {compact ? null : <span>{isDark ? "Kertas" : "Papan tulis"}</span>}
     </button>
   );
 }

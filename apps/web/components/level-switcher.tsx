@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@manabi/ui";
 import {
@@ -45,24 +44,21 @@ function levelAvailable(level: JlptLevel): boolean {
   return availableLevels.includes(level);
 }
 
-/** Baris tombol level untuk rail desktop. */
+/**
+ * Pemilih level untuk rail desktop: lima tab seperti indeks buku.
+ * Level tanpa materi tetap terlihat (bergaris putus) supaya jalur N5→N1 jelas.
+ */
 export function LevelRail() {
   const { level: active } = useActiveLevel();
   const switchLevel = useSwitchLevel();
   const meta = levelMeta(active);
+  const upcoming = LEVEL_ORDER.filter((level) => !levelAvailable(level));
+  const upcomingLabel =
+    upcoming.length > 1 ? `${upcoming[0]}–${upcoming[upcoming.length - 1]}` : upcoming[0];
 
   return (
     <div className={cn(levelClassName(active))} role="group" aria-label="Pilih level JLPT">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <span className="label-micro">Level</span>
-        <Link
-          href={`/${active.toLowerCase()}`}
-          className="text-[11px] font-extrabold text-fg-subtle transition-colors hover:text-fg"
-        >
-          {meta.name} · <span lang="ja" className="jp">{meta.japanese}</span>
-        </Link>
-      </div>
-      <div className="mt-1.5 grid grid-cols-5 gap-1">
+      <div className="grid grid-cols-5 overflow-hidden rounded-lg border border-border bg-surface-muted p-0.5">
         {LEVEL_ORDER.map((level) => {
           const available = levelAvailable(level);
           const isActive = level === active;
@@ -73,14 +69,15 @@ export function LevelRail() {
               disabled={!available}
               aria-pressed={isActive}
               aria-label={available ? `Level ${level}` : `Level ${level} belum tersedia`}
+              title={available ? levelMeta(level).name : "Materi sedang disusun"}
               onClick={() => switchLevel(level)}
               className={cn(
-                "tnum h-9 rounded-xl border text-[12px] font-extrabold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "tnum h-8 rounded-md text-[12.5px] font-bold transition-colors duration-150",
                 isActive
-                  ? "border-transparent bg-level text-level-contrast shadow-soft"
+                  ? "bg-level text-level-contrast"
                   : available
-                    ? "border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg"
-                    : "cursor-not-allowed border-dashed border-border bg-transparent text-fg-subtle/55",
+                    ? "text-fg-muted hover:bg-surface hover:text-fg"
+                    : "cursor-not-allowed text-fg-subtle/70",
               )}
             >
               {level}
@@ -88,6 +85,14 @@ export function LevelRail() {
           );
         })}
       </div>
+      <p className="mt-1.5 px-0.5 text-[12px] font-medium text-fg-subtle">
+        {meta.name} · <span lang="ja" className="jp">{meta.japanese}</span> · {meta.hours}
+      </p>
+      {upcoming.length > 0 ? (
+        <p className="px-0.5 text-[12px] font-medium text-fg-subtle">
+          <span className="tnum">{upcomingLabel}</span> segera
+        </p>
+      ) : null}
     </div>
   );
 }

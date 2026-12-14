@@ -1,8 +1,29 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { M_PLUS_2, Zen_Old_Mincho } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/app-shell";
 import { ThemeSync } from "@/components/theme-sync";
+
+/*
+ * Font dimuat lewat next/font: di-host sendiri, tanpa permintaan ke Google saat
+ * runtime, dan dengan fallback yang disesuaikan supaya teks tidak melompat.
+ * Font Jepang sangat besar, jadi tidak di-preload; potongan unicode-range hanya
+ * diunduh untuk huruf yang benar-benar tampil.
+ */
+const mplus = M_PLUS_2({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mplus",
+});
+
+const mincho = Zen_Old_Mincho({
+  subsets: ["latin"],
+  weight: ["500", "700", "900"],
+  display: "swap",
+  preload: false,
+  variable: "--font-mincho",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -19,8 +40,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fff9ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#171512" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f5f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#16201c" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -34,7 +55,7 @@ const THEME_SCRIPT = `try{var p=JSON.parse(localStorage.getItem("manabi:v1:prefs
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" suppressHydrationWarning>
+    <html lang="id" suppressHydrationWarning className={`${mplus.variable} ${mincho.variable}`}>
       <body className="min-h-screen overflow-x-hidden bg-paper font-sans text-fg antialiased">
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <ThemeSync />

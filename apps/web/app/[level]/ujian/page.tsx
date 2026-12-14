@@ -1,5 +1,6 @@
 "use client";
 
+import { ScoreMark } from "@/components/score-mark";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -256,12 +257,12 @@ export default function ExamPage() {
         <Card>
           <CardBody className="p-6 text-center sm:p-8">
             <Badge tone={resultTone}>{resultBadge}</Badge>
-            <p className="tnum mt-4 flex items-baseline justify-center gap-2 font-display text-display font-semibold leading-none text-fg">
-              {formatScore(result.total)}
-              <span className="text-h2 font-normal text-fg-muted">
-                / {formatScore(result.maxTotal)}
-              </span>
-            </p>
+            <ScoreMark
+              className="mt-2"
+              value={formatScore(result.total)}
+              max={formatScore(result.maxTotal)}
+              percent={result.maxTotal > 0 ? (result.total / result.maxTotal) * 100 : 0}
+            />
             {isJft ? (
               <p className="mt-2 text-caption leading-relaxed text-fg-muted">
                 Estimasi pita CEFR, bukan skor resmi JFT-Basic. Pita resmi: A1 145–174 ·
@@ -434,7 +435,7 @@ export default function ExamPage() {
             className="w-full sm:w-auto"
             onClick={() => router.push("/dashboard")}
           >
-            Ke dasbor
+            Ke Hari ini
           </Button>
         </div>
       </div>

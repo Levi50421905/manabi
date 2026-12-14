@@ -125,7 +125,7 @@ export function levelHref(level: JlptLevel, path = ""): string {
  * Menu & modul
  * ------------------------------------------------------------------ */
 
-export type NavSectionId = "utama" | "materi" | "latihan" | "referensi";
+export type NavSectionId = "utama" | "aksara" | "bahasa" | "keterampilan" | "latihan" | "referensi";
 
 export interface NavSubItem {
   label: string;
@@ -141,9 +141,9 @@ export interface NavItem {
   glyph: string;
   /** Path relatif terhadap level, atau path global bila `global` true. */
   path: string;
-  /** Deskripsi singkat untuk dasbor/level hub. */
+  /** Deskripsi singkat untuk peta belajar. */
   description: string;
-  /** Path absolut, tidak ikut level (dasbor, kamus, pengaturan, tentang). */
+  /** Path absolut, tidak ikut level (hari ini, kamus, pengaturan, tentang). */
   global?: boolean;
   /** Sub-halaman yang digabung di bawah menu ini (tab di halaman). */
   sub?: NavSubItem[];
@@ -157,20 +157,24 @@ export interface NavSection {
   id: NavSectionId;
   label: string;
   japanese: string;
+  /** Satu kalimat: untuk apa kelompok ini. Dipakai di peta belajar. */
+  description?: string;
   items: NavItem[];
-  /** Render sebagai baris tautan ringkas (referensi), bukan daftar penuh. */
-  compact?: boolean;
+  /** Kelompok materi belajar (dirender di bawah "Belajar"). */
+  study?: boolean;
 }
 
 /**
- * Struktur menu Arah 3.
+ * Struktur menu "Buku Catatan".
  *
- * Catatan desain:
- * - Kana + Menulis digabung; Kanji + Bacaan Kanji digabung. Sub-halaman tampil
- *   sebagai tab di halaman, bukan baris terpisah di sidebar — ini yang membuat
- *   sidebar muat tanpa scroll panjang.
- * - Bank Soal tidak ada di menu: ia lapisan data untuk Latihan Soal & Ujian.
- * - Referensi tampil ringkas di kaki sidebar.
+ * - Tiga tujuan utama: Hari ini (apa yang dikerjakan sekarang), Belajar
+ *   (peta materi level), dan Latihan (ulasan, soal, ujian).
+ * - Materi dipecah menjadi tiga kelompok yang mengikuti cara orang belajar:
+ *   Aksara (membaca huruf) → Bahasa (kata, pola, partikel, kesopanan) →
+ *   Keterampilan (mendengar & membaca teks utuh).
+ * - Kamus bukan menu belajar: ia alat cari di bilah atas. Pengaturan dan
+ *   Tentang ada di menu akun, bukan di antara materi.
+ * - Bank Soal tetap lapisan data untuk Latihan Soal & Ujian.
  */
 export const NAV_SECTIONS: NavSection[] = [
   {
@@ -179,19 +183,28 @@ export const NAV_SECTIONS: NavSection[] = [
     japanese: "",
     items: [
       {
-        id: "dasbor",
-        label: "Dasbor",
-        glyph: "学",
+        id: "hari-ini",
+        label: "Hari ini",
+        glyph: "今",
         path: "/dashboard",
         global: true,
-        description: "Ringkasan hari ini: ulasan, progres, dan aktivitas.",
+        description: "Ulasan yang jatuh tempo, target harian, dan langkah berikutnya.",
+      },
+      {
+        id: "peta",
+        label: "Peta belajar",
+        glyph: "地",
+        path: "",
+        description: "Semua materi level ini dan seberapa jauh kamu sudah sampai.",
       },
     ],
   },
   {
-    id: "materi",
-    label: "Materi",
-    japanese: "学び",
+    id: "aksara",
+    label: "Aksara",
+    japanese: "文字",
+    description: "Kenali huruf dulu: kana untuk bunyi, kanji untuk makna.",
+    study: true,
     items: [
       {
         id: "kana",
@@ -206,19 +219,12 @@ export const NAV_SECTIONS: NavSection[] = [
         ],
       },
       {
-        id: "kosakata",
-        label: "Kosakata",
-        glyph: "語",
-        path: "vocab",
-        description: "708 kata dengan flashcard dan ulangan berjadwal.",
-      },
-      {
         id: "kanji",
         label: "Kanji & Bacaan",
         glyph: "漢",
         path: "kanji",
         match: ["kanji", "bacaan-kanji"],
-        description: "111 kanji N5, radikal, goresan, dan perubahan bacaan.",
+        description: "Kanji N5, radikal, goresan, dan perubahan bacaan.",
         sub: [
           { label: "Kanji", path: "kanji", description: "Bentuk, arti, dan bacaan." },
           {
@@ -228,33 +234,35 @@ export const NAV_SECTIONS: NavSection[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    id: "bahasa",
+    label: "Bahasa",
+    japanese: "言葉",
+    description: "Kata, pola kalimat, partikel, dan cara bicara yang sopan.",
+    study: true,
+    items: [
+      {
+        id: "kosakata",
+        label: "Kosakata",
+        glyph: "語",
+        path: "vocab",
+        description: "Kosakata dengan flashcard dan ulangan berjadwal.",
+      },
       {
         id: "tata-bahasa",
         label: "Tata Bahasa",
         glyph: "文",
         path: "grammar",
-        description: "48 pola kalimat dengan contoh yang bisa diputar.",
+        description: "Pola kalimat dengan contoh yang bisa diputar.",
       },
       {
         id: "partikel",
         label: "Partikel",
         glyph: "助",
         path: "partikel",
-        description: "18 partikel N5 dan pasangan yang sering tertukar.",
-      },
-      {
-        id: "mendengar",
-        label: "Mendengar",
-        glyph: "聴",
-        path: "listening",
-        description: "12 dialog dengan tiga kecepatan.",
-      },
-      {
-        id: "membaca",
-        label: "Membaca",
-        glyph: "読",
-        path: "reading",
-        description: "10 bacaan berfurigana dengan pertanyaan pemahaman.",
+        description: "Fungsi tiap partikel dan pasangan yang sering tertukar.",
       },
       {
         id: "konteks",
@@ -266,23 +274,47 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
+    id: "keterampilan",
+    label: "Keterampilan",
+    japanese: "技能",
+    description: "Pakai semuanya pada dialog dan bacaan utuh.",
+    study: true,
+    items: [
+      {
+        id: "mendengar",
+        label: "Mendengar",
+        glyph: "聴",
+        path: "listening",
+        description: "Dialog pendek dengan tiga kecepatan.",
+      },
+      {
+        id: "membaca",
+        label: "Membaca",
+        glyph: "読",
+        path: "reading",
+        description: "Bacaan berfurigana dengan pertanyaan pemahaman.",
+      },
+    ],
+  },
+  {
     id: "latihan",
     label: "Latihan",
     japanese: "練習",
+    description: "Uji ingatan dan kesiapan ujian.",
     items: [
       {
         id: "ulasan",
-        label: "Ulasan",
+        label: "Ulasan Konteks",
         glyph: "復",
         path: "ulasan",
-        description: "Antrean kartu SRS yang jatuh tempo hari ini.",
+        description: "Kartu bacaan, partikel, dan situasi yang jatuh tempo.",
       },
       {
         id: "latihan-soal",
         label: "Latihan Soal",
         glyph: "問",
         path: "quiz",
-        description: "Soal acak dari Bank Soal, dengan pembahasan.",
+        description: "Soal acak dari materi dan Bank Soal, dengan pembahasan.",
       },
       {
         id: "ujian",
@@ -297,7 +329,6 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "referensi",
     label: "Referensi",
     japanese: "資料",
-    compact: true,
     items: [
       {
         id: "kamus",
@@ -305,7 +336,7 @@ export const NAV_SECTIONS: NavSection[] = [
         glyph: "辞",
         path: "/dictionary",
         global: true,
-        description: "Pencarian lintas materi.",
+        description: "Cari kata, kanji, dan pola di semua materi.",
       },
       {
         id: "pengaturan",
@@ -330,9 +361,15 @@ export const NAV_SECTIONS: NavSection[] = [
 /** Semua item menu, rata (dipakai untuk mencari modul berdasarkan id/path). */
 export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((section) => section.items);
 
-export const MATERI_ITEMS: NavItem[] = NAV_SECTIONS.find(
-  (section) => section.id === "materi",
-)?.items ?? [];
+/** Kelompok materi belajar (Aksara, Bahasa, Keterampilan). */
+export const STUDY_SECTIONS: NavSection[] = NAV_SECTIONS.filter((section) => section.study);
+
+/** Semua modul materi, rata. */
+export const MATERI_ITEMS: NavItem[] = STUDY_SECTIONS.flatMap((section) => section.items);
+
+export function navSection(id: NavSectionId): NavSection | undefined {
+  return NAV_SECTIONS.find((section) => section.id === id);
+}
 
 export function navItemHref(level: JlptLevel, item: NavItem): string {
   return item.global ? item.path : levelHref(level, item.path);
@@ -347,6 +384,7 @@ export function navItemActive(pathname: string, level: JlptLevel, item: NavItem)
   if (item.global) {
     return pathname === item.path || pathname.startsWith(`${item.path}/`);
   }
+  if (!item.path) return pathname === levelHref(level);
   const keys = item.match ?? [item.path];
   return keys.some((key) => {
     const href = levelHref(level, key);

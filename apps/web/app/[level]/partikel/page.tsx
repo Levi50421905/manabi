@@ -100,7 +100,7 @@ function ParticleCard({ particle }: { particle: Particle }) {
             lang="ja"
             aria-hidden="true"
             className={cn(
-              "jp-serif grid h-20 w-20 shrink-0 place-items-center rounded-[1.35rem] font-bold leading-none text-fg",
+              "jp-serif grid h-20 w-20 shrink-0 place-items-center rounded-md genko font-bold leading-none text-fg",
               particle.char.length > 1 ? "text-[32px]" : "text-[52px]",
               tier.swatch,
             )}
@@ -498,7 +498,7 @@ export default function PartikelPage() {
       ) : null}
 
       {/* ---------- Ajakan latihan ---------- */}
-      <Card className="overflow-hidden rounded-2xl border-border bg-gradient-to-br from-accent-soft to-sun-soft">
+      <Card className="overflow-hidden rounded-2xl border-border bg-accent-soft">
         <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
           <div className="min-w-0">
             <h2 className="font-display text-h2 font-semibold tracking-tight text-fg">

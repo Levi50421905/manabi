@@ -35,9 +35,9 @@ export function PageHeader({
       <div className="min-w-0">
         {eyebrow ? <div className="mb-2.5">{eyebrow}</div> : null}
         <div className="flex items-baseline gap-3">
-          <h1 className="font-display text-h1 font-extrabold tracking-tight text-fg">{title}</h1>
+          <h1 className="font-display text-h1 font-black tracking-tight text-fg sm:text-[2.375rem] sm:leading-[2.75rem]">{title}</h1>
           {japanese ? (
-            <span lang="ja" className="jp-serif text-sm text-fg-subtle" aria-hidden="true">
+            <span lang="ja" className="jp-serif text-lg font-bold text-fg-subtle" aria-hidden="true">
               {japanese}
             </span>
           ) : null}

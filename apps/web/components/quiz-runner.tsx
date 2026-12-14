@@ -1,5 +1,6 @@
 "use client";
 
+import { ScoreMark } from "./score-mark";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -235,10 +236,7 @@ export const QuizRunner = forwardRef<QuizRunnerHandle, QuizRunnerProps>(function
         <Card>
           <CardBody className="p-6 text-center sm:p-8">
             <p className="label-micro">Hasil latihan</p>
-            <p className="tnum mt-3 flex items-baseline justify-center gap-2 font-display text-display font-semibold leading-none text-fg">
-              {correctCount}
-              <span className="text-h2 font-normal text-fg-muted">/ {total}</span>
-            </p>
+            <ScoreMark className="mt-1" value={correctCount} max={total} percent={percent} />
             <p className="tnum mt-2 text-caption text-fg-muted">
               {percent}% benar · {total - correctCount} salah
             </p>
@@ -358,7 +356,7 @@ export const QuizRunner = forwardRef<QuizRunnerHandle, QuizRunnerProps>(function
             className="w-full sm:w-auto"
             onClick={() => router.push("/dashboard")}
           >
-            Ke dasbor
+            Ke Hari ini
           </Button>
         </div>
       </div>

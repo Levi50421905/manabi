@@ -542,7 +542,7 @@ export default function KanaPage() {
                           onClick={() => speak(item.char, { rate: prefs.ttsRate })}
                           title={`${item.char} · ${item.romaji} — klik untuk mendengar`}
                           aria-label={`${item.char}, dibaca ${item.romaji}. Putar pelafalan.`}
-                          className="group flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface px-1 py-2 text-center transition-colors duration-150 hover:border-level/40 hover:bg-level-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
+                          className="genko group flex min-h-16 flex-col items-center justify-center gap-1 rounded-md border border-border bg-surface px-1 py-2 text-center transition-colors duration-150 hover:border-level/40 hover:bg-level-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-paper active:translate-y-px"
                         >
                           <span
                             lang="ja"
@@ -602,11 +602,11 @@ export default function KanaPage() {
           href={levelHref(level)}
           className="text-caption font-medium text-fg-muted underline-offset-4 transition-colors hover:text-fg hover:underline"
         >
-          ← Ringkasan {level} · {meta.name}
+          ← Peta belajar {level} · {meta.name}
         </Link>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-fg-subtle">
           <Link href="/dashboard" className="transition-colors hover:text-fg">
-            Dasbor
+            Hari ini
           </Link>
           <Link href={levelHref(level, "vocab")} className="transition-colors hover:text-fg">
             Kosakata

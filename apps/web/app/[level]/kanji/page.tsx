@@ -255,7 +255,7 @@ export default function KanjiPage() {
                             isMastered ? ", sudah dikuasai" : ""
                           }`}
                           className={cn(
-                            "relative flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-lg border px-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+                            "genko relative flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border px-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
                             isSelected
                               ? "border-level bg-level-soft text-level"
                               : "border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-muted",

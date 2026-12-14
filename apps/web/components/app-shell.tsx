@@ -1,40 +1,71 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@manabi/ui";
 import {
   NAV_ITEMS,
-  NAV_SECTIONS,
+  STUDY_SECTIONS,
   levelClassName,
+  levelHref,
   levelMeta,
   navItemActive,
   navItemHref,
+  navSection,
   type JlptLevel,
   type NavItem,
 } from "@manabi/content";
-import { currentStreak, dayKey, levelFromXp, useProgress } from "@/lib/store";
+import { currentStreak, dayKey, useProgress } from "@/lib/store";
 import { usePrefs } from "@/lib/prefs";
 import { useActiveLevel } from "@/lib/level";
 import { useSessionActive } from "@/lib/session-guard";
+import { BrandMark, Wordmark } from "./brand-mark";
 import { LevelList, LevelRail } from "./level-switcher";
-import { Mascot } from "./mascot";
 import { PageTransition } from "./page-transition";
 import { RouteProgress } from "./route-progress";
 import { ThemeToggle } from "./theme-toggle";
 
 /* ------------------------------------------------------------------ *
- * Kerangka aplikasi Arah 3 「なかま」Nakama
+ * Kerangka aplikasi 「ノート」Buku Catatan
  *
- * Sidebar sengaja ringkas supaya tidak perlu scroll panjang:
- * - sub-halaman gabungan (Tabel Kana/Menulis, Kanji/Bacaan) menjadi tab
- *   di halaman masing-masing, bukan baris menu tambahan;
- * - referensi tampil sebagai baris ikon ringkas di kaki sidebar;
- * - kartu streak besar dipindah ke Dasbor, sidebar hanya menyisakan
- *   ringkasan progres satu baris.
+ * Rail kiri bekerja seperti indeks buku catatan: tiga tujuan utama
+ * (Hari ini, Peta belajar, Latihan) dan materi yang dikelompokkan menurut
+ * urutan belajar (Aksara → Bahasa → Keterampilan). Kamus menjadi kolom cari
+ * di bilah atas; Pengaturan & Tentang ada di kaki rail.
  * ------------------------------------------------------------------ */
 
+const item = (id: string) => NAV_ITEMS.find((entry) => entry.id === id) as NavItem;
+
+/* ------------------------------------------------------------------ *
+ * Ikon garis sederhana (tanpa dependensi)
+ * ------------------------------------------------------------------ */
+function Icon({ name, className }: { name: "search" | "menu" | "gear" | "close"; className?: string }) {
+  const paths: Record<typeof name, string> = {
+    search: "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm5-2 4.5 4.5",
+    menu: "M4 7h16M4 12h16M4 17h10",
+    gear: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-2.1.1-1.4-.1-1.4 2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.4-1.4L14.2 2h-4l-.4 2.7a7.6 7.6 0 0 0-2.4 1.4l-2.4-1-2 3.4 2 1.6-.1 1.4.1 1.4-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.4 1.4l.4 2.7h4l.4-2.7a7.6 7.6 0 0 0 2.4-1.4l2.4 1 2-3.4-2-1.6Z",
+    close: "M6 6l12 12M18 6 6 18",
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={cn("h-[18px] w-[18px]", className)}
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Sheet (mobile)
+ * ------------------------------------------------------------------ */
 interface SheetProps {
   open: boolean;
   onClose: () => void;
@@ -60,29 +91,23 @@ function Sheet({ open, onClose, title, children }: SheetProps) {
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col justify-end md:hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-    >
+    <div className="fixed inset-0 z-50 flex flex-col justify-end lg:hidden" role="dialog" aria-modal="true" aria-label={title}>
       <button
         type="button"
-        aria-label="Tutup menu"
-        className="animate-overlay-in absolute inset-0 bg-fg/40 backdrop-blur-[2px]"
+        aria-label="Tutup"
+        className="animate-overlay-in absolute inset-0 bg-fg/35"
         onClick={onClose}
       />
-      <div className="animate-sheet-up relative max-h-[84vh] overflow-y-auto rounded-t-3xl border-t border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 shadow-overlay">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong" aria-hidden="true" />
+      <div className="animate-sheet-up relative max-h-[84vh] overflow-y-auto rounded-t-xl border-t border-border bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-4 shadow-overlay">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-h2 font-extrabold text-fg">{title}</h2>
+          <h2 className="text-h2 font-black text-fg">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="grid h-11 w-11 place-items-center rounded-2xl text-fg-muted hover:bg-surface-muted hover:text-fg"
+            className="grid h-11 w-11 place-items-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg"
           >
-            ×
+            <Icon name="close" />
           </button>
         </div>
         {children}
@@ -92,165 +117,153 @@ function Sheet({ open, onClose, title, children }: SheetProps) {
 }
 
 /* ------------------------------------------------------------------ *
- * Sidebar
+ * Rail desktop
  * ------------------------------------------------------------------ */
-function SidebarNavLink({
-  level,
-  item,
-  pathname,
-  compact = false,
-}: {
-  level: JlptLevel;
-  item: NavItem;
-  pathname: string;
-  compact?: boolean;
-}) {
-  const active = navItemActive(pathname, level, item);
-  const href = navItemHref(level, item);
-
-  if (compact) {
-    return (
-      <Link
-        href={href}
-        aria-current={active ? "page" : undefined}
-        className={cn(
-          "flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold leading-tight transition-colors",
-          active ? "bg-accent-soft text-accent" : "text-fg-muted hover:bg-surface-muted hover:text-fg",
-        )}
-      >
-        <span lang="ja" aria-hidden="true" className="text-base leading-none">
-          {item.glyph}
-        </span>
-        <span className="truncate">{item.label}</span>
-      </Link>
-    );
-  }
-
+function Glyph({ glyph, active }: { glyph: string; active: boolean }) {
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
+    <span
+      lang="ja"
+      aria-hidden="true"
       className={cn(
-        "rail-link group flex h-10 items-center gap-2.5 rounded-xl px-2 text-[13.5px] font-bold transition-colors",
-        active
-          ? "bg-accent-soft text-accent"
-          : "text-fg-muted hover:bg-surface-muted hover:text-fg",
+        "jp-serif grid h-6 w-6 shrink-0 place-items-center rounded-[3px] border text-[13px] font-bold leading-none transition-colors",
+        active ? "border-level bg-level text-level-contrast" : "border-rule bg-surface text-fg-muted",
       )}
     >
-      <span
-        lang="ja"
-        aria-hidden="true"
-        className={cn(
-          "grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-extrabold transition-colors",
-          active ? "bg-accent text-accent-contrast" : "bg-surface-muted text-fg-subtle",
-        )}
-      >
-        {item.glyph}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {item.badge ? (
-        <span className="shrink-0 rounded-full bg-coral-soft px-1.5 py-0.5 text-[11px] font-extrabold text-coral-strong">
-          {item.badge}
+      {glyph}
+    </span>
+  );
+}
+
+function RailLink({ level, entry, pathname }: { level: JlptLevel; entry: NavItem; pathname: string }) {
+  const active = navItemActive(pathname, level, entry);
+  return (
+    <Link
+      href={navItemHref(level, entry)}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "rail-link relative flex h-9 items-center gap-2.5 rounded-md pl-3 pr-2 text-[14px] transition-colors",
+        active
+          ? "bg-level-soft font-bold text-level"
+          : "font-medium text-fg-muted hover:bg-surface-muted hover:text-fg",
+      )}
+    >
+      {active ? <span aria-hidden="true" className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-level" /> : null}
+      <Glyph glyph={entry.glyph} active={active} />
+      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+      {entry.badge ? (
+        <span className="shrink-0 rounded-sm bg-shu-soft px-1.5 py-0.5 text-[11px] font-bold text-coral-strong">
+          {entry.badge}
         </span>
       ) : null}
     </Link>
   );
 }
 
-function DesktopSidebar({ pathname, level }: { pathname: string; level: JlptLevel }) {
+function RailGroup({ label, japanese, children }: { label: string; japanese?: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-4">
+      <p className="rail-label flex items-baseline gap-2 px-3 pb-1">
+        <span className="text-[12.5px] font-bold text-fg">{label}</span>
+        {japanese ? (
+          <span lang="ja" className="jp-serif text-[11px] text-fg-subtle">
+            {japanese}
+          </span>
+        ) : null}
+      </p>
+      <ul className="space-y-px">{children}</ul>
+    </div>
+  );
+}
+
+function DailyGoal() {
   const progress = useProgress();
   const [prefs] = usePrefs();
-  const { level: xpLevel, intoLevel, need } = levelFromXp(progress.xp);
-  const todayActions = progress.activity[dayKey()] ?? 0;
-  const goalPercent = Math.min(100, Math.round((todayActions / Math.max(1, prefs.dailyGoal)) * 100));
-
-  const materi = NAV_SECTIONS.find((section) => section.id === "materi")?.items ?? [];
-  const latihan = NAV_SECTIONS.find((section) => section.id === "latihan")?.items ?? [];
-  const referensi = NAV_SECTIONS.find((section) => section.id === "referensi")?.items ?? [];
+  const today = progress.activity[dayKey()] ?? 0;
+  const goal = Math.max(1, prefs.dailyGoal);
+  const pct = Math.min(100, Math.round((today / goal) * 100));
+  const done = today >= goal;
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[280px] shrink-0 flex-col border-r border-border bg-paper/80 px-4 py-5 backdrop-blur lg:flex">
-      <Link href="/" className="flex items-center gap-2.5 px-1">
-        <Mascot size={44} />
-        <span className="min-w-0">
-          <span className="block font-display text-[22px] font-black leading-none tracking-tight text-fg">
-            Manabi
-          </span>
-          <span className="mt-1 block text-[11.5px] font-semibold leading-tight text-fg-subtle">
-            Belajar bahasa Jepang
-          </span>
+    <div className="px-1">
+      <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+        <span className="font-bold text-fg">Target hari ini</span>
+        <span className="tnum font-bold text-fg-muted">
+          {Math.min(today, goal)}/{goal}
         </span>
-      </Link>
+      </div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-inset">
+        <div className={cn("progress-fill h-full rounded-full", done ? "bg-success" : "bg-level")} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
 
-      <div className="mt-4">
-        <LevelRail />
+function DesktopRail({ pathname, level }: { pathname: string; level: JlptLevel }) {
+  const latihan = navSection("latihan")?.items ?? [];
+
+  return (
+    <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-border bg-surface lg:flex">
+      <div className="px-4 pb-3 pt-5">
+        <Link href="/" className="inline-flex rounded-md" aria-label="Beranda Manabi">
+          <Wordmark />
+        </Link>
+        <div className="mt-4">
+          <LevelRail />
+        </div>
       </div>
 
       <nav
-        className="mt-3 flex min-h-0 flex-1 flex-col overflow-y-auto pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]"
         aria-label="Navigasi utama"
       >
-        <SidebarNavLink
-          level={level}
-          item={NAV_ITEMS.find((item) => item.id === "dasbor") ?? NAV_SECTIONS[0]!.items[0]!}
-          pathname={pathname}
-        />
-
-        <p className="label-micro rail-label mt-3 px-2 pb-1">Materi</p>
-        <ul className="space-y-0.5">
-          {materi.map((item) => (
-            <li key={item.id}>
-              <SidebarNavLink level={level} item={item} pathname={pathname} />
-            </li>
-          ))}
+        <ul className="space-y-px">
+          <li>
+            <RailLink level={level} entry={item("hari-ini")} pathname={pathname} />
+          </li>
+          <li>
+            <RailLink level={level} entry={item("peta")} pathname={pathname} />
+          </li>
         </ul>
 
-        <p className="label-micro rail-label mt-3 px-2 pb-1">Latihan</p>
-        <ul className="space-y-0.5">
-          {latihan.map((item) => (
-            <li key={item.id}>
-              <SidebarNavLink level={level} item={item} pathname={pathname} />
+        {STUDY_SECTIONS.map((section) => (
+          <RailGroup key={section.id} label={section.label} japanese={section.japanese}>
+            {section.items.map((entry) => (
+              <li key={entry.id}>
+                <RailLink level={level} entry={entry} pathname={pathname} />
+              </li>
+            ))}
+          </RailGroup>
+        ))}
+
+        <RailGroup label="Latihan" japanese="練習">
+          {latihan.map((entry) => (
+            <li key={entry.id}>
+              <RailLink level={level} entry={entry} pathname={pathname} />
             </li>
           ))}
-        </ul>
+        </RailGroup>
       </nav>
 
-      <div className="mt-3 shrink-0 border-t border-border pt-3">
-        <div className="rail-progress">
-          <div className="flex items-center justify-between gap-2">
-            <span className="label-micro">Level {xpLevel}</span>
-            <span className="tnum text-caption font-extrabold text-fg">{progress.xp} XP</span>
-          </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-inset">
-            <div
-              className="progress-fill h-full rounded-full bg-accent"
-              style={{ width: `${Math.round((intoLevel / need) * 100)}%` }}
-            />
-          </div>
-          <div className="rail-goal mt-1.5 flex items-center justify-between text-[11.5px] font-bold text-fg-muted">
-            <span className="tnum">🔥 Streak {currentStreak(progress)} hari</span>
-            <span className="tnum">
-              {Math.min(todayActions, prefs.dailyGoal)}/{prefs.dailyGoal}
-            </span>
-          </div>
-          <div className="rail-goal mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-inset">
-            <div className="h-full rounded-full bg-success" style={{ width: `${goalPercent}%` }} />
-          </div>
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-border pt-2 text-[10.5px] font-extrabold text-fg-subtle">
-          {referensi.map((item) => (
-            <Link
-              key={item.id}
-              href={navItemHref(level, item)}
-              className={cn(
-                "rounded-md px-1 py-0.5 transition-colors hover:text-fg",
-                pathname === item.path && "text-accent",
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
+      <div className="shrink-0 border-t border-border px-3 py-3">
+        <DailyGoal />
+        <div className="mt-3 flex items-center gap-1 text-[12.5px] font-medium">
+          {(["pengaturan", "tentang"] as const).map((id) => {
+            const entry = item(id);
+            const active = navItemActive(pathname, level, entry);
+            return (
+              <Link
+                key={id}
+                href={entry.path}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-md px-2 py-1 transition-colors",
+                  active ? "bg-surface-muted font-bold text-fg" : "text-fg-muted hover:bg-surface-muted hover:text-fg",
+                )}
+              >
+                {entry.label}
+              </Link>
+            );
+          })}
         </div>
       </div>
     </aside>
@@ -258,185 +271,188 @@ function DesktopSidebar({ pathname, level }: { pathname: string; level: JlptLeve
 }
 
 /* ------------------------------------------------------------------ *
- * Topbar & mobile
+ * Bilah atas
  * ------------------------------------------------------------------ */
+function useCrumbs(pathname: string, level: JlptLevel) {
+  const active = NAV_ITEMS.find((entry) => navItemActive(pathname, level, entry));
+  const sub = active?.sub?.find((s) => pathname.startsWith(levelHref(level, s.path)));
+  return { active, sub };
+}
+
+function DictionarySearch({ className }: { className?: string }) {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const q = value.trim();
+    router.push(q ? `/dictionary?q=${encodeURIComponent(q)}` : "/dictionary");
+  };
+  return (
+    <form role="search" onSubmit={onSubmit} className={cn("relative", className)}>
+      <label htmlFor="top-search" className="sr-only">
+        Cari di kamus
+      </label>
+      <Icon name="search" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
+      <input
+        id="top-search"
+        type="search"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        placeholder="Cari kata, kanji, atau pola…"
+        className="h-9 w-full rounded-lg border border-border bg-surface-muted pl-8 pr-3 text-[13.5px] text-fg placeholder:text-fg-subtle focus:border-accent focus:bg-surface focus:outline-none"
+      />
+    </form>
+  );
+}
+
+function Streak() {
+  const progress = useProgress();
+  const streak = currentStreak(progress);
+  return (
+    <span
+      className="tnum inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-bold text-fg-muted"
+      title="Hari belajar beruntun"
+    >
+      <span lang="ja" aria-hidden="true" className="hanko h-5 w-5 text-[11px]">
+        連
+      </span>
+      {streak} hari
+    </span>
+  );
+}
+
 function Topbar({ pathname, level }: { pathname: string; level: JlptLevel }) {
-  const activeItem = NAV_ITEMS.find((item) => navItemActive(pathname, level, item));
-  const title = activeItem?.label ?? "Manabi";
-  const today = new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
+  const { active, sub } = useCrumbs(pathname, level);
+  const onDictionary = pathname.startsWith("/dictionary");
 
   return (
-    <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-3 border-b border-border bg-paper/85 px-4 backdrop-blur sm:px-6 lg:flex lg:px-8">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="hidden text-[13px] font-extrabold text-fg lg:inline">{title}</span>
-        <span className="hidden h-4 w-px bg-border lg:inline" aria-hidden="true" />
-        <span className="hidden truncate text-[12px] font-semibold text-fg-subtle sm:inline" suppressHydrationWarning>
-          {today}
+    <header className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-border bg-paper/90 px-8 backdrop-blur lg:flex">
+      <nav aria-label="Lokasi" className="flex min-w-0 items-center gap-2 text-[13.5px]">
+        <Link href={levelHref(level)} className="tnum font-bold text-level hover:underline">
+          {level}
+        </Link>
+        <span aria-hidden="true" className="text-fg-subtle">
+          /
         </span>
-      </div>
+        <span className={cn("truncate", sub ? "text-fg-muted" : "font-bold text-fg")}>
+          {active?.label ?? "Manabi"}
+        </span>
+        {sub ? (
+          <>
+            <span aria-hidden="true" className="text-fg-subtle">
+              /
+            </span>
+            <span className="truncate font-bold text-fg">{sub.label}</span>
+          </>
+        ) : null}
+      </nav>
       <div className="flex items-center gap-2">
-        <ThemeToggle />
+        {onDictionary ? null : <DictionarySearch className="w-[280px]" />}
+        <Streak />
+        <ThemeToggle compact />
       </div>
     </header>
   );
 }
 
-function MobileTopBar({
-  level,
-  onOpenLevel,
-  onOpenMenu,
-}: {
-  level: JlptLevel;
-  onOpenLevel: () => void;
-  onOpenMenu: () => void;
-}) {
-  const progress = useProgress();
+function MobileTopBar({ level, onOpenLevel }: { level: JlptLevel; onOpenLevel: () => void }) {
   const meta = levelMeta(level);
-
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-paper/90 backdrop-blur lg:hidden">
-      <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-2 px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenMenu}
-            aria-label="Buka menu"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border bg-surface text-fg-muted shadow-soft"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="h-5 w-5">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-          <Link href="/" className="flex min-w-0 items-center gap-2">
-            <Mascot size={36} />
-            <span className="truncate font-display text-lg font-black tracking-tight text-fg">Manabi</span>
+    <header className="sticky top-0 z-30 border-b border-border bg-paper/95 backdrop-blur lg:hidden">
+      <div className="flex h-14 items-center justify-between gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link href="/" aria-label="Beranda Manabi" className="rounded-md">
+            <BrandMark size={30} />
           </Link>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={onOpenLevel}
             aria-label={`Ganti level, sekarang ${level}`}
-            className="flex h-11 items-center gap-1.5 rounded-2xl border border-accent/30 bg-accent-soft px-2.5 text-caption font-extrabold text-accent"
+            className="flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[13px] font-bold text-fg"
           >
-            <span className="tnum">{level}</span>
-            <span lang="ja" className="jp text-[11px] font-bold">
-              {meta.japanese}
-            </span>
-            <span aria-hidden="true" className="text-[9px] leading-none">
+            <span className="tnum text-level">{level}</span>
+            <span className="text-fg-muted">{meta.name}</span>
+            <span aria-hidden="true" className="text-[10px] text-fg-subtle">
               ▾
             </span>
           </button>
-          <span className="tnum flex h-11 items-center gap-1 rounded-2xl px-1.5 text-caption font-extrabold text-fg-muted">
-            🔥 {currentStreak(progress)} hr
-          </span>
-          <ThemeToggle compact />
+        </div>
+        <div className="flex items-center gap-0.5">
+          <Streak />
+          <Link
+            href="/settings"
+            aria-label="Pengaturan"
+            className="grid h-11 w-11 place-items-center rounded-lg text-fg-muted hover:bg-surface-muted hover:text-fg"
+          >
+            <Icon name="gear" />
+          </Link>
         </div>
       </div>
     </header>
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * Navigasi bawah (mobile)
+ * ------------------------------------------------------------------ */
 function MobileBottomNav({
   pathname,
   level,
-  activeMenu,
-  onOpenMenu,
+  practiceOpen,
+  onOpenPractice,
 }: {
   pathname: string;
   level: JlptLevel;
-  activeMenu: string | null;
-  onOpenMenu: (menu: "materi" | "lainnya") => void;
+  practiceOpen: boolean;
+  onOpenPractice: () => void;
 }) {
-  const quizHref = navItemHref(
-    level,
-    NAV_ITEMS.find((item) => item.id === "latihan-soal") as NavItem,
-  );
-  const ulasanHref = navItemHref(
-    level,
-    NAV_ITEMS.find((item) => item.id === "ulasan") as NavItem,
-  );
+  const latihan = navSection("latihan")?.items ?? [];
+  const inPractice = latihan.some((entry) => navItemActive(pathname, level, entry));
+  const inStudy =
+    pathname === levelHref(level) ||
+    STUDY_SECTIONS.some((section) => section.items.some((entry) => navItemActive(pathname, level, entry)));
 
-  const tabs = [
-    {
-      key: "dasbor",
-      label: "Dasbor",
-      glyph: "学",
-      href: "/dashboard",
-      active: pathname === "/dashboard",
-    },
-    {
-      key: "materi",
-      label: "Materi",
-      glyph: "あ",
-      active: activeMenu === "materi",
-      onClick: () => onOpenMenu("materi"),
-    },
-    {
-      key: "latihan",
-      label: "Latihan",
-      glyph: "問",
-      href: quizHref,
-      active: pathname.startsWith(quizHref),
-    },
-    {
-      key: "ulasan",
-      label: "Ulasan",
-      glyph: "復",
-      href: ulasanHref,
-      active: pathname.startsWith(ulasanHref),
-    },
-    {
-      key: "lainnya",
-      label: "Lainnya",
-      glyph: "他",
-      active: activeMenu === "lainnya",
-      onClick: () => onOpenMenu("lainnya"),
-    },
-  ] as const;
+  const tabs: Array<{ key: string; label: string; glyph: string; href?: string; active: boolean; onClick?: () => void }> = [
+    { key: "hari-ini", label: "Hari ini", glyph: "今", href: "/dashboard", active: pathname === "/dashboard" },
+    { key: "belajar", label: "Belajar", glyph: "学", href: levelHref(level), active: inStudy },
+    { key: "latihan", label: "Latihan", glyph: "問", active: practiceOpen || inPractice, onClick: onOpenPractice },
+    { key: "kamus", label: "Kamus", glyph: "辞", href: "/dictionary", active: pathname.startsWith("/dictionary") },
+  ];
 
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       aria-label="Navigasi bawah"
     >
-      <ul className="mx-auto grid max-w-[1280px] grid-cols-5">
-        {tabs.map((item) => {
+      <ul className="grid grid-cols-4">
+        {tabs.map((tab) => {
           const content = (
             <>
-              <span lang="ja" className="text-base leading-none" aria-hidden="true">
-                {item.glyph}
+              <span
+                lang="ja"
+                aria-hidden="true"
+                className={cn(
+                  "jp-serif grid h-7 w-7 place-items-center rounded-[3px] border text-[15px] font-bold leading-none",
+                  tab.active ? "border-level bg-level text-level-contrast" : "border-rule text-fg-muted",
+                )}
+              >
+                {tab.glyph}
               </span>
-              <span>{item.label}</span>
+              <span>{tab.label}</span>
             </>
           );
           const cls = cn(
-            "flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 text-[11.5px] font-extrabold transition-colors",
-            item.active ? "text-accent" : "text-fg-muted",
+            "flex min-h-[60px] w-full flex-col items-center justify-center gap-1 py-1.5 text-[12px] font-bold transition-colors",
+            tab.active ? "text-level" : "text-fg-muted",
           );
           return (
-            <li key={item.key}>
-              {"href" in item && item.href ? (
-                <Link
-                  href={item.href}
-                  aria-current={item.active ? "page" : undefined}
-                  className={cn(cls, "w-full")}
-                >
+            <li key={tab.key}>
+              {tab.href ? (
+                <Link href={tab.href} aria-current={tab.active ? "page" : undefined} className={cls}>
                   {content}
                 </Link>
               ) : (
-                <button
-                  type="button"
-                  onClick={"onClick" in item ? item.onClick : undefined}
-                  aria-expanded={item.active}
-                  className={cn(cls, "w-full")}
-                >
+                <button type="button" onClick={tab.onClick} aria-expanded={practiceOpen} className={cls}>
                   {content}
                 </button>
               )}
@@ -448,45 +464,27 @@ function MobileBottomNav({
   );
 }
 
-/* ------------------------------------------------------------------ *
- * Isi sheet
- * ------------------------------------------------------------------ */
-function ModuleGrid({
-  level,
-  items,
-  onNavigate,
-}: {
-  level: JlptLevel;
-  items: NavItem[];
-  onNavigate: () => void;
-}) {
+function SheetLinks({ level, items, onNavigate }: { level: JlptLevel; items: NavItem[]; onNavigate: () => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {items.map((item) => (
-        <Link
-          key={item.id}
-          href={navItemHref(level, item)}
-          onClick={onNavigate}
-          className="flex min-h-[64px] items-center gap-2.5 rounded-2xl border border-border bg-surface px-3 py-2.5 shadow-soft transition-colors hover:border-accent/40"
-        >
-          <span
-            lang="ja"
-            aria-hidden="true"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-sm font-extrabold text-accent"
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+      {items.map((entry) => (
+        <li key={entry.id}>
+          <Link
+            href={navItemHref(level, entry)}
+            onClick={onNavigate}
+            className="flex min-h-[60px] items-center gap-3 bg-surface px-3 py-2.5 transition-colors hover:bg-surface-muted"
           >
-            {item.glyph}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[13px] font-extrabold text-fg">{item.label}</span>
-            {item.sub ? (
-              <span className="mt-0.5 block truncate text-[11px] font-semibold text-fg-subtle">
-                {item.sub.map((sub) => sub.label).join(" · ")}
-              </span>
-            ) : null}
-          </span>
-        </Link>
+            <span lang="ja" aria-hidden="true" className="genko jp-serif h-10 w-10 shrink-0 rounded-[3px] text-lg font-bold text-fg">
+              {entry.glyph}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[14.5px] font-bold text-fg">{entry.label}</span>
+              <span className="mt-0.5 block text-[12.5px] leading-snug text-fg-muted">{entry.description}</span>
+            </span>
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -497,7 +495,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const { level } = useActiveLevel();
   const session = useSessionActive();
-  const [menu, setMenu] = useState<null | "materi" | "lainnya" | "level">(null);
+  const [menu, setMenu] = useState<null | "latihan" | "level">(null);
   const closeMenu = useCallback(() => setMenu(null), []);
 
   useEffect(() => {
@@ -513,35 +511,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const materi = NAV_SECTIONS.find((section) => section.id === "materi")?.items ?? [];
-  const latihan = NAV_SECTIONS.find((section) => section.id === "latihan")?.items ?? [];
-  const referensi = NAV_SECTIONS.find((section) => section.id === "referensi")?.items ?? [];
-
   return (
     <div className={cn(levelClassName(level), "min-h-screen bg-paper text-fg")}>
       <RouteProgress />
-      <div
-        className={cn(
-          "mx-auto flex w-full",
-          session.active ? "max-w-[1120px]" : "max-w-[1600px]",
-        )}
-      >
+      <div className="flex w-full">
         <div className={session.active ? "hidden" : "contents"}>
-          <DesktopSidebar pathname={pathname} level={level} />
+          <DesktopRail pathname={pathname} level={level} />
         </div>
         <div className="min-w-0 flex-1">
           <div className={session.active ? "hidden" : "contents"}>
-            <MobileTopBar
-              level={level}
-              onOpenLevel={() => setMenu("level")}
-              onOpenMenu={() => setMenu("materi")}
-            />
+            <MobileTopBar level={level} onOpenLevel={() => setMenu("level")} />
             <Topbar pathname={pathname} level={level} />
           </div>
           <main
             className={cn(
-              "mx-auto w-full max-w-[1280px] px-4 pt-5 sm:px-6 md:px-8",
-              session.active ? "pb-10 md:py-8" : "pb-28 md:pb-16 md:pt-8",
+              "mx-auto w-full px-4 pt-5 sm:px-6 lg:px-10",
+              session.active ? "max-w-[1040px] pb-10 md:py-8" : "max-w-[1180px] pb-28 lg:pb-16 lg:pt-8",
             )}
           >
             <PageTransition>{children}</PageTransition>
@@ -554,42 +539,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <MobileBottomNav
             pathname={pathname}
             level={level}
-            activeMenu={menu === "materi" || menu === "lainnya" ? menu : null}
-            onOpenMenu={(next) => setMenu((current) => (current === next ? null : next))}
+            practiceOpen={menu === "latihan"}
+            onOpenPractice={() => setMenu((current) => (current === "latihan" ? null : "latihan"))}
           />
 
-          <Sheet open={menu === "materi"} onClose={closeMenu} title="Materi">
-            <ModuleGrid level={level} items={materi} onNavigate={closeMenu} />
-            <p className="mt-4 rounded-2xl bg-surface-muted px-3 py-2.5 text-caption font-semibold leading-relaxed text-fg-muted">
-              Sub-halaman seperti Tabel Kana dan Perubahan Bacaan ada sebagai tab di dalam modulnya.
-            </p>
-          </Sheet>
-
-          <Sheet open={menu === "lainnya"} onClose={closeMenu} title="Lainnya">
-            <div className="space-y-5">
-              <div>
-                <p className="label-micro mb-2">Latihan</p>
-                <ModuleGrid level={level} items={latihan} onNavigate={closeMenu} />
-              </div>
-              <div>
-                <p className="label-micro mb-2">Referensi</p>
-                <ModuleGrid level={level} items={referensi} onNavigate={closeMenu} />
-              </div>
-              <Link
-                href="/"
-                onClick={closeMenu}
-                className="flex min-h-[52px] items-center justify-between rounded-2xl border border-border bg-surface-muted px-4 text-sm font-extrabold text-fg"
-              >
-                <span>Beranda Manabi</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </div>
+          <Sheet open={menu === "latihan"} onClose={closeMenu} title="Latihan">
+            <SheetLinks level={level} items={navSection("latihan")?.items ?? []} onNavigate={closeMenu} />
           </Sheet>
 
           <Sheet open={menu === "level"} onClose={closeMenu} title="Pilih level">
             <LevelList onPick={closeMenu} />
-            <p className="mt-4 text-caption font-semibold leading-relaxed text-fg-muted">
-              Materi tiap level terpisah. Progres belajar dihitung per level.
+            <p className="mt-4 text-caption leading-relaxed text-fg-muted">
+              Materi tiap level terpisah. Progres dihitung per level.
             </p>
           </Sheet>
         </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Badge,
@@ -77,6 +77,12 @@ function entryTitle(title: string): string {
 
 export default function DictionaryPage() {
   const [query, setQuery] = useState("");
+
+  // Kolom cari di bilah atas mengirim kata kunci lewat ?q=.
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("q");
+    if (initial) setQuery(initial);
+  }, []);
   const [kind, setKind] = useState<KindFilter>("semua");
 
   const results = useMemo(() => searchContent(query), [query]);
